@@ -4,11 +4,13 @@ Son güncelleme: 27 Aralık 2026. Aşama 1 devam ediyor, **tamamlanmadı**.
 
 ## Kaldığımız yer
 Depo: github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık).
-Kod depoya gönderiliyor; derleme sonucu henüz bilinmiyor, APK yok.
+İlk derleme: testler (17) ve duman testi geçti, Windows derlendi.
+APK adımı imza gizli değerleri olmadığı için durdu. Aşama 1 **tamamlanmadı**.
 
 ## Sıradaki işlem
-1. Derleme kaydını inceleyip hataları düzeltmek.
-2. Kullanıcı: depoya ANDROID_KEYSTORE_B64 ve ANDROID_KEYSTORE_PASSWORD eklemek.
+1. Kullanıcı: ANDROID_KEYSTORE_B64 ve ANDROID_KEYSTORE_PASSWORD eklemek (KURULUM.md).
+2. Derlemeyi yeniden başlatmak, APK adımındaki olası hataları düzeltmek.
+3. A16'da test (KURULUM.md 6. bölüm).
 
 ## Kararlar
 - Godot 4.8, GDScript. Android (Mobile renderer, arm64) + Windows (Forward+).
@@ -19,20 +21,12 @@ Kod depoya gönderiliyor; derleme sonucu henüz bilinmiyor, APK yok.
 - Kullanıcı isteği (27.12.2026): telefonda oynanabilir sürüm unutulmayacak; mümkün olur olmaz, en geç tüm aşamaların sonunda teslim edilecek.
 - Kullanıcı sıradaki adımları onayladı (27.12.2026); GitHub bağlantısı bekleniyor.
 
-## Yazıldı ama ÇALIŞTIRILMADI
-Geliştirme ortamında Godot yok ve araç kurulumu kapalı. Hiçbir GDScript dosyası çalıştırılmadı.
-Yapılan statik kontroller: TEST_RAPORU.md.
-- Ayarlar, günlük, sürümlü + yedekli kayıt (`scripts/core/`)
-- Dokunmatik ana menü (`scripts/ui/`)
-- Grafik yük testi ve rapor (`scripts/bench/`)
-- Otomatik testler (`tests/run_tests.gd`)
-- Derleme dosyası (`.github/workflows/build.yml`)
+## Durum
+Kod derleniyor ve otomatik testlerden geçiyor (ayrıntı: TEST_RAPORU.md).
+Menü ve grafik testi henüz hiçbir ekranda denenmedi.
 
 ## Bekleyenler
-1. Kullanıcı: GitHub deposu, bağlantı, iki gizli değer (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD).
-2. Depoya gönderme, ilk derleme, hataların düzeltilmesi.
-3. A16'da test: kurulum, menü, güncelleme, 10 dakikalık FPS raporu.
-4. Windows bilgisayar durumu kullanıcıdan gelecek.
+- Windows bilgisayar durumu kullanıcıdan gelecek.
 
 ## Eksik (sonraki aşamalar)
 Karakter hareketi ve kamera (Aşama 2), grafik altyapısı (3), savaş (4), sonrası.
