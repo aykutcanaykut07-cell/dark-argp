@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Sürüm: 0.1.0 (kaynak). Yayımlanmış APK veya Windows dosyası **yok**.
+Güncel yayın: v0.1.2 (ön sürüm). Gerçek cihazda **test edilmedi**.
 
 ## Yapılan kontroller
 
@@ -24,11 +24,21 @@ https://github.com/aykutcanaykut07-cell/dark-argp/actions/runs/52025369065
 | Windows derlemesi | Dosya oluştu; çalıştırılmadı, yayımlanmadı |
 | Android APK | Başarısız: imza gizli değerleri eklenmemiş |
 
+## İkinci derleme: v0.1.2 (27.12.2026)
+https://github.com/aykutcanaykut07-cell/dark-argp/releases/tag/v0.1.2
+
+| Kontrol | Sonuç |
+|---|---|
+| Otomatik testler (17) ve ekransız duman testi | Geçti |
+| Android APK derlemesi | Oluştu, 25,9 MB |
+| İmza sertifikası | Proje anahtarıyla eşleşiyor (SHA-256 502c7ffd…) |
+| APK içeriği | Arşiv sağlam, yalnız arm64, paket adı doğru, test dosyası yok |
+| Windows ZIP | Yayımlandı, 37,5 MB, çalıştırılmadı |
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| APK derlemesi | Gizli değerler bekleniyor |
+| Galaxy A16: kurulum, menü, ayar kalıcılığı, güncelleme, 10 dk FPS | Kullanıcı testi bekleniyor |
 | Grafiklerin görsel denetimi | Ekranlı çalıştırma yapılmadı |
-| Galaxy A16 testi | APK yok |
 | Windows testi | Bilgisayarda çalıştırılmadı |

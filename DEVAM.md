@@ -4,13 +4,13 @@ Son güncelleme: 27 Aralık 2026. Aşama 1 devam ediyor, **tamamlanmadı**.
 
 ## Kaldığımız yer
 Depo: github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık).
-İlk derleme: testler (17) ve duman testi geçti, Windows derlendi.
-APK adımı imza gizli değerleri olmadığı için durdu. Aşama 1 **tamamlanmadı**.
+Gizli değerler eklendi. v0.1.2 APK ve Windows ZIP yayımlandı.
+Telefonda henüz test edilmedi. Aşama 1 **tamamlanmadı**.
 
 ## Sıradaki işlem
-1. Kullanıcı: ANDROID_KEYSTORE_B64 ve ANDROID_KEYSTORE_PASSWORD eklemek (KURULUM.md).
-2. Derlemeyi yeniden başlatmak, APK adımındaki olası hataları düzeltmek.
-3. A16'da test (KURULUM.md 6. bölüm).
+1. Kullanıcı: A16'da kurulum ve test (KURULUM.md 4 ve 6).
+2. Sorunları düzeltmek; güncellemenin üstüne kurulduğunu yeni sürümle doğrulamak.
+3. Aşama 1 raporu, ardından Aşama 2 için onay.
 
 ## Kararlar
 - Godot 4.8, GDScript. Android (Mobile renderer, arm64) + Windows (Forward+).
