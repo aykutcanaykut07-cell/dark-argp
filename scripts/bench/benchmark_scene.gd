@@ -5,6 +5,11 @@ extends Node3D
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
 const WARMUP_SECONDS := 3.0
+const DIAG_VARIANTS := [
+	"Temel", "Ay gölgesi kapalı", "Meşale gölgeleri kapalı", "Parlama kapalı",
+	"Kıvılcımlar kapalı", "Meşale ışıkları kapalı", "Figürler gizli", "3D ölçek 0,60",
+	"Temel (tekrar)",
+]
 
 var _profile: Dictionary
 var _monitor := PerfMonitor.new()
@@ -17,7 +22,22 @@ var _last_tick := 0
 var _refresh_in := 0.0
 var _low := 0.0
 var _low_in := 0.0
-var _smoke_frames := -1
+var _smoke := false
+var _moon: DirectionalLight3D
+var _environment: Environment
+var _embers: GPUParticles3D
+var _gpu_ms := 0.0
+var _cpu_ms := 0.0
+var _memory := "ölçülemiyor"
+var _memory_in := 0.0
+var _diag_index := -1
+var _diag_settle := 3.0
+var _diag_measure := 7.0
+var _diag_time := 0.0
+var _diag_frames := 0
+var _diag_seconds := 0.0
+var _diag_gpu := 0.0
+var _diag_lines := PackedStringArray()
 
 
 func _ready() -> void:
@@ -32,8 +52,17 @@ func _ready() -> void:
 	add_child(_camera)
 	_build_ui()
 	_update_camera()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if OS.get_cmdline_user_args().has("--smoke"):
-		_smoke_frames = 90
+		# Duman testi teşhis akışının tamamını kısa sürelerle dolaşır.
+		_smoke = true
+		_diag_settle = 0.0
+		_diag_measure = 0.05
+		_start_diag()
+
+
+func _exit_tree() -> void:
+	Settings.apply()
 
 
 func _process(delta: float) -> void:
@@ -42,7 +71,13 @@ func _process(delta: float) -> void:
 	var frame := (now - _last_tick) / 1000000.0 if _last_tick > 0 else 0.0
 	_last_tick = now
 	# Isınma karelerini ve uygulamadan çıkış boşluklarını sayma.
-	if _time > WARMUP_SECONDS and frame < 1.0:
+	var rid := get_viewport().get_viewport_rid()
+	_gpu_ms = RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	_cpu_ms = RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu()
+	if _diag_index >= 0:
+		if frame > 0.0 and frame < 1.0:
+			_step_diag(frame)
+	elif _time > WARMUP_SECONDS and frame < 1.0:
 		_monitor.add_frame(frame)
 
 	for i in _torches.size():
@@ -53,13 +88,6 @@ func _process(delta: float) -> void:
 	_update_camera()
 	_update_stats(delta)
 
-	if _smoke_frames > 0:
-		_smoke_frames -= 1
-		if _smoke_frames == 0:
-			print(_report())
-			print("SMOKE OK")
-			get_tree().quit()
-
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -69,7 +97,8 @@ func _notification(what: int) -> void:
 
 
 func _update_camera() -> void:
-	var angle := _time * 0.12
+	# Teşhis sırasında her ölçüm aynı açıdan yapılır.
+	var angle := 0.6 if _diag_index >= 0 else _time * 0.12
 	_camera.position = Vector3(sin(angle) * 11.0, 10.0, cos(angle) * 11.0)
 	_camera.look_at(Vector3(0, 0.5, 0))
 
@@ -95,13 +124,18 @@ func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
+	_environment = environment
 
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-52, 38, 0)
 	moon.light_color = Color(0.55, 0.65, 1.0)
 	moon.light_energy = 0.55
 	moon.shadow_enabled = _profile["shadows"]
+	# Oda küçük: iki bölme ve kısa mesafe daha az çizim, daha keskin gölge verir.
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 40.0
 	add_child(moon)
+	_moon = moon
 
 
 func _stone(tint: Color, seed_value: int) -> StandardMaterial3D:
@@ -144,7 +178,11 @@ func _mesh(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshI
 func _build_room() -> void:
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(32, 32)
-	_mesh(self, floor_mesh, _stone(Color(0.32, 0.3, 0.3), 7), Vector3.ZERO)
+	# Düz zeminde üç yönlü kaplama gereksizdir: aynı görünüm, daha az doku okuma.
+	var floor_material := _stone(Color(0.32, 0.3, 0.3), 7)
+	floor_material.uv1_triplanar = false
+	floor_material.uv1_scale = Vector3(9.6, 9.6, 1.0)
+	_mesh(self, floor_mesh, floor_material, Vector3.ZERO)
 
 	var wall_material := _stone(Color(0.27, 0.26, 0.3), 19)
 	var wall := BoxMesh.new()
@@ -244,6 +282,7 @@ func _build_embers() -> void:
 	embers.draw_pass_1 = quad
 	embers.visibility_aabb = AABB(Vector3(-12, -1, -12), Vector3(24, 10, 24))
 	add_child(embers)
+	_embers = embers
 
 
 func _build_ui() -> void:
@@ -275,6 +314,7 @@ func _build_ui() -> void:
 	_button(row, "Menü", _on_menu)
 	_button(row, "Grafik: %s" % _profile["label"], _on_profile)
 	_button(row, "Raporu kopyala", _on_copy)
+	_button(row, "Teşhis (90 sn)", _on_diag)
 
 
 func _on_menu(_source: Button) -> void:
@@ -293,6 +333,70 @@ func _on_copy(source: Button) -> void:
 	if file:
 		file.store_string(report)
 	source.text = "Kopyalandı"
+
+
+func _on_diag(_source: Button) -> void:
+	if _diag_index < 0:
+		_start_diag()
+
+
+func _start_diag() -> void:
+	_diag_lines.clear()
+	_diag_index = 0
+	_reset_diag_counters()
+	if not _smoke:
+		Engine.max_fps = 0
+	_apply_variant(0)
+
+
+func _reset_diag_counters() -> void:
+	_diag_time = 0.0
+	_diag_frames = 0
+	_diag_seconds = 0.0
+	_diag_gpu = 0.0
+
+
+## Her seferinde yalnızca bir özelliği kapatır; -1 profilin kendisidir.
+func _apply_variant(index: int) -> void:
+	_moon.shadow_enabled = _profile["shadows"] and index != 1
+	for i in _torches.size():
+		_torches[i].shadow_enabled = _profile["shadows"] and i < 2 and index != 2
+		_torches[i].visible = index != 5
+	_environment.glow_enabled = _profile["glow"] and index != 3
+	_embers.visible = index != 4
+	for figure in _figures:
+		figure.visible = index != 6
+	var render_scale: float = _profile["render_scale"]
+	get_viewport().scaling_3d_scale = 0.6 if index == 7 else render_scale
+
+
+func _step_diag(frame: float) -> void:
+	_diag_time += frame
+	if _diag_time <= _diag_settle:
+		return
+	_diag_frames += 1
+	_diag_seconds += frame
+	_diag_gpu += _gpu_ms
+	if _diag_time < _diag_settle + _diag_measure:
+		return
+	_diag_lines.append("%s: %.1f FPS | GPU %.1f ms" % [
+		DIAG_VARIANTS[_diag_index], _diag_frames / _diag_seconds, _diag_gpu / _diag_frames,
+	])
+	_diag_index += 1
+	_reset_diag_counters()
+	if _diag_index < DIAG_VARIANTS.size():
+		_apply_variant(_diag_index)
+		return
+	_diag_index = -1
+	_apply_variant(-1)
+	Settings.apply()
+	# Teşhis kareleri normal ortalamaya karışmasın.
+	_monitor = PerfMonitor.new()
+	_low = 0.0
+	if _smoke:
+		print(_report())
+		print("SMOKE OK")
+		get_tree().quit()
 
 
 func _button(parent: Node, text: String, action: Callable) -> void:
@@ -322,6 +426,11 @@ func _apply_safe_area(margin: MarginContainer) -> void:
 func _update_stats(delta: float) -> void:
 	_refresh_in -= delta
 	_low_in -= delta
+	_memory_in -= delta
+	# Android'de bellek sorgusu yavaştır; seyrek yapılır.
+	if _memory_in <= 0.0:
+		_memory_in = 30.0
+		_memory = _memory_text()
 	if _low_in <= 0.0:
 		_low_in = 5.0
 		_low = _monitor.low_fps()
@@ -330,16 +439,28 @@ func _update_stats(delta: float) -> void:
 	_refresh_in = 0.5
 	var minutes := int(_monitor.elapsed) / 60
 	var seconds := int(_monitor.elapsed) % 60
-	_stats.text = "FPS %d | ortalama %.1f | en yavaş %%1: %.1f\nBellek %s | görüntü belleği %.0f MB\nSüre %02d:%02d%s" % [
+	var last_line := "Süre %02d:%02d%s" % [minutes, seconds, "  (10 dakika tamam)" if minutes >= 10 else ""]
+	if _diag_index >= 0:
+		last_line = "Teşhis %d/%d: %s" % [_diag_index + 1, DIAG_VARIANTS.size(), DIAG_VARIANTS[_diag_index]]
+	elif not _diag_lines.is_empty():
+		last_line += "  | teşhis bitti, raporu kopyala"
+	_stats.text = "FPS %d | ortalama %.1f | en yavaş %%1: %.1f\nGPU %.1f ms | CPU %.1f ms\nBellek %s | görüntü belleği %.0f MB\n%s" % [
 		Engine.get_frames_per_second(), _monitor.average_fps(), _low,
-		_memory_text(),
+		_gpu_ms, _cpu_ms,
+		_memory,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		minutes, seconds, "  (10 dakika tamam)" if minutes >= 10 else "",
+		last_line,
 	]
 
 
-## Sürecin kullandığı RAM. Android ve Linux'ta okunur.
+## Sürecin kullandığı RAM. Android'de sistem sorgusu, Linux'ta /proc okunur.
 func _memory_text() -> String:
+	if OS.get_name() == "Android" and Engine.has_singleton("JavaClassWrapper"):
+		var debug: Variant = Engine.get_singleton("JavaClassWrapper").call("wrap", "android.os.Debug")
+		if debug != null:
+			var kilobytes: Variant = debug.getPss()
+			if kilobytes is int and kilobytes > 0:
+				return "%.0f MB" % (kilobytes / 1024.0)
 	var file := FileAccess.open("/proc/self/status", FileAccess.READ)
 	if file:
 		while not file.eof_reached():
@@ -363,11 +484,17 @@ func _report() -> String:
 		"Süre: %.0f sn" % _monitor.elapsed,
 		"Ortalama FPS: %.1f | en yavaş %%1: %.1f" % [_monitor.average_fps(), _monitor.low_fps()],
 		"Dakika dakika FPS: %s" % (", ".join(per_minute) if not per_minute.is_empty() else "1 dakikadan kısa"),
+		"Ekran: %.0f Hz | çizim çağrısı: %d | GPU %.1f ms | CPU %.1f ms" % [
+			DisplayServer.screen_get_refresh_rate(),
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			_gpu_ms, _cpu_ms,
+		],
 		"Bellek: %s | görüntü belleği: %.0f MB" % [
 			_memory_text(),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		],
 		"Not: modeller yer tutucu, iskelet animasyonu yok.",
+		"Teşhis:\n" + "\n".join(_diag_lines) if not _diag_lines.is_empty() else "Teşhis: yapılmadı",
 	])
 
 
