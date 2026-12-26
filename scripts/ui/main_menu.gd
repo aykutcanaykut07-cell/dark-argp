@@ -1,0 +1,78 @@
+extends Control
+## Dokunmatik ana menü.
+
+const Profiles := preload("res://scripts/core/graphics_profiles.gd")
+
+var _profile_button: Button
+var _limit_button: Button
+
+
+func _ready() -> void:
+	var background := ColorRect.new()
+	background.color = Color(0.05, 0.04, 0.07)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	center.add_child(box)
+
+	_label(box, "DARK ARPG", 56)
+	_label(box, "Aşama 1 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_button(box, "Grafik testini başlat", _start)
+	_profile_button = _button(box, "", _cycle_profile)
+	_limit_button = _button(box, "", _cycle_limit)
+	_button(box, "Çıkış", func() -> void: get_tree().quit())
+	_refresh()
+
+	if OS.get_cmdline_user_args().has("--smoke"):
+		_start.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().quit()
+
+
+func _label(parent: Node, text: String, size: int) -> void:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", size)
+	parent.add_child(label)
+
+
+func _button(parent: Node, text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(460, 76)
+	button.add_theme_font_size_override("font_size", 28)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _start() -> void:
+	AppLog.info("Grafik testi açılıyor")
+	get_tree().change_scene_to_file("res://scenes/benchmark.tscn")
+
+
+func _cycle_profile() -> void:
+	Settings.set_value("profile", Profiles.next_id(Settings.values["profile"]))
+	_refresh()
+
+
+func _cycle_limit() -> void:
+	var limits: Array = Settings.FPS_LIMITS
+	var index := (limits.find(Settings.values["fps_limit"]) + 1) % limits.size()
+	Settings.set_value("fps_limit", limits[index])
+	_refresh()
+
+
+func _refresh() -> void:
+	_profile_button.text = "Grafik: %s" % Profiles.get_profile(Settings.values["profile"])["label"]
+	_limit_button.text = "Kare sınırı: %d FPS" % Settings.values["fps_limit"]

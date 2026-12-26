@@ -1,0 +1,101 @@
+name: Derle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Godot ve export sablonlarini indir
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          unzip -q templates.tpz -d "$RUNNER_TEMP/templates"
+          mv "$RUNNER_TEMP"/templates/templates/* "$dest/"
+          rm godot.zip templates.tpz
+
+      - name: Ice aktar ve testleri calistir
+        run: |
+          set -uo pipefail
+          godot --headless --path . --import 2>&1 | tee import.log
+          godot --headless --path . --quit-after 600 -s tests/run_tests.gd 2>&1 | tee test.log
+          godot --headless --path . --quit-after 2000 -- --smoke 2>&1 | tee smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error" import.log test.log smoke.log; then exit 1; fi
+          grep -q "TESTS PASSED" test.log
+          grep -q "SMOKE OK" smoke.log
+
+      - name: Surum ve paket adi
+        run: |
+          set -euo pipefail
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')
+          case "$owner" in [0-9]*) owner="u$owner" ;; esac
+          version="0.1.${GITHUB_RUN_NUMBER}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          sed -i "s/io\.github\.OWNER\./io.github.$owner./" export_presets.cfg
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"$version\"/" export_presets.cfg
+          sed -i "s/^config\/version=.*/config\/version=\"$version\"/" project.godot
+
+      - name: Windows surumunu derle
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows
+          godot --headless --path . --export-release "Windows" build/windows/dark-arpg.exe
+          test -s build/windows/dark-arpg.exe
+          (cd build/windows && zip -q -r ../dark-arpg-windows.zip .)
+
+      - name: Android APK derle
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: arpg
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" ]; then
+            echo "::error::Imza anahtari eksik. Depo ayarlarina ANDROID_KEYSTORE_B64 ve ANDROID_KEYSTORE_PASSWORD ekleyin."
+            exit 1
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          sdk="$ANDROID_HOME"
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.1" "platforms;android-35" > /dev/null || true
+          mkdir -p "$HOME/.config/godot"
+          for name in editor_settings-4.tres "editor_settings-${GODOT_VERSION}.tres"; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$sdk" "$JAVA_HOME" > "$HOME/.config/godot/$name"
+          done
+          godot --headless --path . --export-release "Android" build/dark-arpg.apk
+          test -s build/dark-arpg.apk
+          "$sdk/build-tools/35.0.1/apksigner" verify --print-certs build/dark-arpg.apk
+          rm "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+
+      - name: Releases sayfasina koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${VERSION}" build/dark-arpg.apk build/dark-arpg-windows.zip \
+            --prerelease --title "Dark ARPG ${VERSION}" \
+            --notes "Otomatik testler gecti. Gercek telefonda ve Windows bilgisayarda TEST EDILMEDI."
