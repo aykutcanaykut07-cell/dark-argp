@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.1.5 (ön sürüm). Gerçek cihazda henüz **test edilmedi** (v0.1.2–v0.1.4 denendi).
+Güncel yayın: v0.1.5 (ön sürüm). Galaxy A16'da 10 dakikalık grafik testi geçti.
 
 ## Yapılan kontroller
 
@@ -90,10 +90,24 @@ Kullanıcı **C**'yi seçti.
 - Android kare zamanlaması `swappy_mode=0`.
 - Derleme, 17 test ve ekransız duman testi geçti. Telefonda FPS **henüz ölçülmedi**.
 
+## Galaxy A16, v0.1.5, 10 dakikalık test (27.12.2026, kullanıcının raporu)
+Orta profil, 30 FPS sınırı, 2340x1080, 3D ölçek 0,75.
+
+| Ölçü | Sonuç |
+|---|---|
+| Süre | 614 sn |
+| Ortalama FPS | 30,0 (10 dakikanın her biri 30,0) |
+| En yavaş %1 | 25,7 FPS |
+| GPU / CPU | 26,1 ms / 1,3 ms |
+| Bellek / görüntü belleği | 543 MB / 132 MB |
+
+Hedef (10 dakika ≥30 FPS): **tuttu**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.1.5 ile 10 dakikalık test (hedef ≥30 FPS) | Kullanıcı testi bekleniyor |
-| A16: güncellemede ayar korunması (açık doğrulama) | Henüz bildirilmedi |
+| A16: güncellemede ayar korunması | Açıkça doğrulanmadı |
+| A16: ısınma ve gözle görülen takılma | Bildirilmedi |
+| A16: Düşük ve Yüksek profil | Ölçülmedi |
 | Windows testi | Bilgisayarda çalıştırılmadı |
