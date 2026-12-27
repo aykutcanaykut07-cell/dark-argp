@@ -153,6 +153,7 @@ func _report() -> String:
 		"Profil: %s | kare sınırı: %d" % [_profile["label"], Settings.values["fps_limit"]],
 		"Süre: %.0f sn" % _monitor.elapsed,
 		"Ortalama FPS: %.1f | en yavaş %%1: %.1f" % [_monitor.average_fps(), _monitor.low_fps()],
+		_monitor.spike_text(),
 		"GPU %.1f ms | çizim çağrısı: %d" % [
 			RenderingServer.viewport_get_measured_render_time_gpu(rid),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),

@@ -94,3 +94,4 @@ func _test_perf() -> void:
 	monitor.add_frame(0.1)
 	check(absf(monitor.average_fps() - 100.0 / 2.08) < 0.1, "ortalama FPS")
 	check(absf(monitor.low_fps() - 10.0) < 0.1, "en yavas yuzde bir")
+	check(monitor.spike_text().contains(">40 ms: 1 (ilk 30 sn: 1) | >50 ms: 1 | >70 ms: 1 | <28 ms: 100"), "kare dagilimi")
