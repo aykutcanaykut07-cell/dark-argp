@@ -3,8 +3,8 @@ extends CharacterBody3D
 
 const MODEL_PATH := "res://assets/characters/mannequin/AnimationLibrary_Godot_Standard.gltf"
 const WALK_SPEED := 1.6
-const JOG_SPEED := 3.8
-const SPRINT_SPEED := 6.2
+const JOG_SPEED := 3.4
+const SPRINT_SPEED := 5.4
 const ACCELERATION := 18.0
 const TURN_SPEED := 12.0
 ## Her yürüyüş klibinin ayak kaydırmadan oynadığı yaklaşık hız (m/sn).
