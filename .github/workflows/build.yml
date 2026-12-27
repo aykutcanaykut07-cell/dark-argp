@@ -57,6 +57,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null
           mkdir -p build/shots
+          # Godot bu klasördeki görüntüleri oyuna katmasın.
+          touch build/.gdignore
           SHOT_DIR="$PWD/build/shots" timeout 420 xvfb-run -a -s "-screen 0 1560x720x24" \
             godot --path . --audio-driver Dummy --rendering-method mobile --resolution 1560x720 -- --shot 2>&1 | tee shot.log
           ls -l build/shots

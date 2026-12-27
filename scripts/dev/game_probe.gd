@@ -111,7 +111,7 @@ func _take_shots() -> void:
 	await _save("oyun-yakin.png")
 	# Karakter kameraya dönük: model ve kıyafet denetimi.
 	game.player.get_child(1).rotation.y = game.camera.yaw
-	game.camera.distance = 3.8
+	game.camera.distance = 5.5
 	game.camera.snap()
 	await _wait(30)
 	await _save("oyun-karakter.png")
