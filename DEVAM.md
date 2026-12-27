@@ -1,11 +1,11 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** v0.2.15 A16'da 29,9 FPS ölçüldü; v0.2.17 takılma teşhisi ekliyor. Aşama 4 onaysız başlamaz.
+Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** v0.2.19'da korucu karakteri eklendi; A16'da Orta profil ölçümü bekleniyor. Aşama 4 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.17 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.19 (APK + Windows ZIP + ekran görüntüleri)
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
@@ -16,14 +16,14 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Hareket alanı (`scenes/game.tscn`): yürüme, koşma, hızlı koşu, duvar ve sütun çarpışması
 - Takip kamerası, iki parmakla ve fare tekerleğiyle yakınlaştırma
 - Joystick + "Koş" düğmesi; PC'de WASD/oklar, Shift, Esc
-- CC0 animasyonlu manken (`assets/characters/mannequin/KAYNAK.md`)
+- CC0 animasyonlu manken (Aşama 3'te korucu ile değiştirildi)
 - Ortak zindan parçaları `scripts/world/dungeon_kit.gd` (grafik testi de kullanır)
 - CI: 24 birim kontrolü, dokunma olaylarıyla hareket denetimi, ekran görüntüsü
 
 ## Aşama 2'den açık kalanlar
 - Ara sıra takılma olabilir (en yavaş %1: 19,7 FPS); nedeni incelenmedi.
 - Windows'ta klavye/fare hiç denenmedi.
-- Manken geçici: zırh, yüz, silah yok.
+- Silah yok (Aşama 4).
 
 ## Aşama 3'te yapılanlar (v0.2.15)
 - PBR taş kaplamalar (zemin, duvar, sütun): `assets/textures/KAYNAK.md` (Poly Haven, CC0)
@@ -34,7 +34,7 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 
 ## Aşama 3'te açık kalanlar
 - Görünüm ve ısınma için kullanıcı yorumu bekleniyor.
-- Zırhlı karakter modeli kaynağına karar verilmedi (manken duruyor).
+- Karakter: kullanıcı ücretsiz Quaternius korucusunu seçti (`assets/characters/ranger/KAYNAK.md`); gerçekçi model ileride konuşulabilir.
 - Takılmaların nedeni belli değil; v0.2.17 raporundaki dağılım bekleniyor.
 - Sütun arkasında kalan karakter görünmeyebilir.
 - Yağmur/kar yok (mekân kapalı zindan); açık alan yapılınca eklenecek.

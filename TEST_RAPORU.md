@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.17 (ön sürüm); telefonda Düşük profilde denendi. Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
+Güncel yayın: v0.2.19 (ön sürüm); telefonda **henüz denenmedi** (v0.2.17 Düşük profilde denendi). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
 
 ## Yapılan kontroller
 
@@ -178,11 +178,21 @@ Rapora takılma teşhisi (kare süresi dağılımı) eklendi. 25 birim kontrolü
 Takılma yok, ısınma yok. Kullanıcı yeni görünümü "iyi idare eder" buldu.
 Orta profilin kare dağılımı henüz ölçülmedi.
 
+## v0.2.18–v0.2.19 (27.12.2026): korucu karakteri
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri ve dokunmayla hareket denetimi | 25 kontrol ve denetim geçti |
+| Ekran görüntüsü | Kıyafet göründü; göğüsteki ten rengi taşma görülüp giderildi |
+| Koşu klipleri | Süreleri eski kliplerle aynı (en fazla 1 kare fark) |
+| APK | 42,9 MB; CI ekran görüntüleri ve eski manken pakette yok |
+
+Telefonda **henüz denenmedi**: karakter görünümü, ayak kayması, FPS.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.17 Orta profilde takılma dağılımı | Ölçülmedi (Düşük profil ölçüldü) |
+| A16: v0.2.19 Orta profilde FPS ve takılma dağılımı | Henüz kurulmadı |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
