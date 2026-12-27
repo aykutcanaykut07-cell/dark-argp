@@ -5,6 +5,8 @@ const SaveStore := preload("res://scripts/core/save_store.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
 const SettingsScript := preload("res://scripts/core/settings.gd")
+const Player := preload("res://scripts/game/player.gd")
+const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const PATH := "user://test_save.json"
 
 var checks := 0
@@ -16,6 +18,7 @@ func _initialize() -> void:
 	_test_settings()
 	_test_profiles()
 	_test_perf()
+	_test_movement()
 	_cleanup()
 	if failures == 0:
 		print("TESTS PASSED %d" % checks)
@@ -72,6 +75,16 @@ func _test_profiles() -> void:
 	for id: String in Profiles.ORDER:
 		check(Profiles.DATA[id].has_all(keys), "profil anahtarlari: " + id)
 	check(Profiles.next_id("high") == "low", "profil dongusu")
+
+
+func _test_movement() -> void:
+	check(TouchControls.stick_value(Vector2(5, 0), 110.0) == Vector2.ZERO, "olu bolge")
+	check(is_equal_approx(TouchControls.stick_value(Vector2(0, -500), 110.0).length(), 1.0), "joystick siniri")
+	check(Player.target_speed(0.0, true) == 0.0, "girdi yokken dur")
+	check(Player.target_speed(0.3, false) == Player.WALK_SPEED, "az itince yuru")
+	check(Player.target_speed(1.0, false) == Player.JOG_SPEED, "tam itince kos")
+	check(Player.target_speed(1.0, true) == Player.SPRINT_SPEED, "hizli kosu")
+	check(Player.gait(0.0) == "Idle" and Player.gait(Player.SPRINT_SPEED) == "Sprint", "animasyon secimi")
 
 
 func _test_perf() -> void:

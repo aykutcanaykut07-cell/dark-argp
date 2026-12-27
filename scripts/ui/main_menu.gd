@@ -18,19 +18,23 @@ func _ready() -> void:
 	add_child(center)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
+	box.add_theme_constant_override("separation", 14)
 	center.add_child(box)
 
 	_label(box, "DARK ARPG", 56)
-	_label(box, "Aşama 1 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_label(box, "Aşama 2 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_button(box, "Hareket alanına gir", _play)
 	_button(box, "Grafik testini başlat", _start)
 	_profile_button = _button(box, "", _cycle_profile)
 	_limit_button = _button(box, "", _cycle_limit)
 	_button(box, "Çıkış", func() -> void: get_tree().quit())
 	_refresh()
 
-	if OS.get_cmdline_user_args().has("--smoke"):
+	var arguments := OS.get_cmdline_user_args()
+	if arguments.has("--smoke"):
 		_start.call_deferred()
+	elif arguments.has("--smoke-game") or arguments.has("--shot"):
+		_play.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -54,6 +58,11 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
+
+
+func _play() -> void:
+	AppLog.info("Hareket alanı açılıyor")
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
 func _start() -> void:

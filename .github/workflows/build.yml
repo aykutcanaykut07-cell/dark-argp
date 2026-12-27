@@ -44,16 +44,29 @@ jobs:
           godot --headless --path . --import 2>&1 | tee import.log
           godot --headless --path . --quit-after 600 -s tests/run_tests.gd 2>&1 | tee test.log
           godot --headless --path . --quit-after 2000 -- --smoke 2>&1 | tee smoke.log
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error" import.log test.log smoke.log; then exit 1; fi
+          godot --headless --path . --quit-after 4000 -- --smoke-game 2>&1 | tee game.log
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|BASARISIZ" import.log test.log smoke.log game.log; then exit 1; fi
           grep -q "TESTS PASSED" test.log
-          grep -q "SMOKE OK" smoke.log
+          grep -q "^SMOKE OK" smoke.log
+          grep -q "GAME SMOKE OK" game.log
+
+      - name: Ekran goruntusu al
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null
+          mkdir -p build/shots
+          SHOT_DIR="$PWD/build/shots" timeout 420 xvfb-run -a -s "-screen 0 1560x720x24" \
+            godot --path . --audio-driver Dummy --rendering-method mobile --resolution 1560x720 -- --shot 2>&1 | tee shot.log
+          ls -l build/shots
 
       - name: Surum ve paket adi
         run: |
           set -euo pipefail
           owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')
           case "$owner" in [0-9]*) owner="u$owner" ;; esac
-          version="0.1.${GITHUB_RUN_NUMBER}"
+          version="0.2.${GITHUB_RUN_NUMBER}"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           sed -i "s/io\.github\.OWNER\./io.github.$owner./" export_presets.cfg
           sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" export_presets.cfg
@@ -96,6 +109,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${VERSION}" build/dark-arpg.apk build/dark-arpg-windows.zip \
+          shopt -s nullglob
+          gh release create "v${VERSION}" build/dark-arpg.apk build/dark-arpg-windows.zip build/shots/*.png \
             --prerelease --title "Dark ARPG ${VERSION}" \
             --notes "Otomatik testler gecti. Gercek telefonda ve Windows bilgisayarda TEST EDILMEDI."

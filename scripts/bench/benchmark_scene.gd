@@ -4,6 +4,8 @@ extends Node3D
 
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
+const Kit := preload("res://scripts/world/dungeon_kit.gd")
+const DeviceInfo := preload("res://scripts/core/device_info.gd")
 const WARMUP_SECONDS := 3.0
 ## İlk LOOK_COUNT satır görünüm seçeneğidir; sonuncusu ısınma etkisini görmek içindir.
 const DIAG_VARIANTS := [
@@ -42,10 +44,10 @@ var _diag_lines := PackedStringArray()
 func _ready() -> void:
 	_profile = Profiles.get_profile(Settings.values["profile"])
 	Settings.apply()
-	_build_environment()
-	_build_room()
+	Kit.build_environment(self, _profile, Settings.values["profile"])
+	_torches = Kit.build_room(self, _profile, false)
 	_build_figures()
-	_build_embers()
+	Kit.build_embers(self, _profile)
 	_camera = Camera3D.new()
 	_camera.fov = 45.0
 	add_child(_camera)
@@ -79,8 +81,7 @@ func _process(delta: float) -> void:
 	elif _time > WARMUP_SECONDS and frame < 1.0:
 		_monitor.add_frame(frame)
 
-	for i in _torches.size():
-		_torches[i].light_energy = 2.2 + sin(_time * 9.0 + i * 2.1) * 0.35 + sin(_time * 23.0 + i) * 0.15
+	Kit.flicker(_torches, _time)
 	for i in _figures.size():
 		_figures[i].rotation.y += delta * 0.6
 		_figures[i].position.y = absf(sin(_time * 2.0 + i)) * 0.12
@@ -100,129 +101,6 @@ func _update_camera() -> void:
 	var angle := 0.6 if _diag_index >= 0 else _time * 0.12
 	_camera.position = Vector3(sin(angle) * 11.0, 10.0, cos(angle) * 11.0)
 	_camera.look_at(Vector3(0, 0.5, 0))
-
-
-func _build_environment() -> void:
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.03, 0.035, 0.06)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.22, 0.26, 0.4)
-	environment.ambient_light_energy = 0.6
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.09, 0.1, 0.16)
-	environment.fog_density = 0.018
-	environment.glow_enabled = _profile["glow"]
-	environment.glow_intensity = 0.6
-	# Hacimsel sis ve SSAO yalnızca PC'deki Forward+ renderer'da vardır.
-	if RenderingServer.get_current_rendering_method() == "forward_plus" and Settings.values["profile"] == "high":
-		environment.volumetric_fog_enabled = true
-		environment.volumetric_fog_density = 0.025
-		environment.ssao_enabled = true
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
-
-	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-52, 38, 0)
-	moon.light_color = Color(0.55, 0.65, 1.0)
-	moon.light_energy = 0.55
-	moon.shadow_enabled = _profile["shadows"]
-	# Oda küçük: iki bölme ve kısa mesafe daha az çizim, daha keskin gölge verir.
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	moon.directional_shadow_max_distance = 40.0
-	add_child(moon)
-
-
-func _stone(tint: Color, seed_value: int) -> StandardMaterial3D:
-	var noise := FastNoiseLite.new()
-	noise.seed = seed_value
-	noise.frequency = 0.02
-	noise.fractal_octaves = 5
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.45, 0.45, 0.45))
-	ramp.set_color(1, Color.WHITE)
-	var albedo := NoiseTexture2D.new()
-	albedo.noise = noise
-	albedo.seamless = true
-	albedo.color_ramp = ramp
-	var normal := NoiseTexture2D.new()
-	normal.noise = noise
-	normal.seamless = true
-	normal.as_normal_map = true
-	normal.bump_strength = 6.0
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.albedo_texture = albedo
-	material.normal_enabled = true
-	material.normal_texture = normal
-	material.roughness = 0.85
-	material.uv1_triplanar = true
-	material.uv1_scale = Vector3(0.3, 0.3, 0.3)
-	return material
-
-
-func _mesh(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	parent.add_child(instance)
-	return instance
-
-
-func _build_room() -> void:
-	# Zemin 4 m'lik parçalıdır: her parça yalnızca kendine ulaşan ışıkları hesaplar.
-	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(4, 4)
-	var floor_material := _stone(Color(0.32, 0.3, 0.3), 7)
-	floor_material.uv1_triplanar = false
-	floor_material.uv1_scale = Vector3.ONE
-	for x in 8:
-		for z in 8:
-			var tile := _mesh(self, floor_mesh, floor_material, Vector3(x * 4.0 - 14.0, 0, z * 4.0 - 14.0))
-			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	var wall_material := _stone(Color(0.27, 0.26, 0.3), 19)
-	var wall := BoxMesh.new()
-	wall.size = Vector3(32, 2.0, 1)
-	for i in 4:
-		var angle := i * PI / 2.0
-		var instance := _mesh(self, wall, wall_material, Vector3(sin(angle) * 15.5, 1.0, cos(angle) * 15.5))
-		instance.rotation.y = angle
-
-	var pillar := CylinderMesh.new()
-	pillar.top_radius = 0.45
-	pillar.bottom_radius = 0.6
-	pillar.height = 3.2
-	var flame := SphereMesh.new()
-	flame.radius = 0.14
-	flame.height = 0.36
-	var flame_material := StandardMaterial3D.new()
-	flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame_material.albedo_color = Color(1.0, 0.55, 0.15)
-	flame_material.emission_enabled = true
-	flame_material.emission = Color(1.0, 0.45, 0.1)
-	flame_material.emission_energy_multiplier = 3.0
-
-	var count: int = _profile["torches"]
-	for i in 8:
-		var angle := i * TAU / 8.0
-		var base := Vector3(sin(angle) * 7.5, 0, cos(angle) * 7.5)
-		_mesh(self, pillar, wall_material, base + Vector3(0, 1.6, 0))
-		if i >= count:
-			continue
-		var light_at := base * 0.88 + Vector3(0, 2.4, 0)
-		_mesh(self, flame, flame_material, light_at)
-		var torch := OmniLight3D.new()
-		torch.position = light_at
-		torch.light_color = Color(1.0, 0.58, 0.25)
-		torch.omni_range = 8.0
-		# Nokta ışık gölgesi pahalıdır: sayısını profil belirler.
-		torch.shadow_enabled = _profile["shadows"] and i < int(_profile["torch_shadows"])
-		add_child(torch)
-		_torches.append(torch)
 
 
 func _build_figures() -> void:
@@ -251,37 +129,11 @@ func _build_figures() -> void:
 		var figure := Node3D.new()
 		figure.position = Vector3(sin(angle) * ring, 0, cos(angle) * ring)
 		add_child(figure)
-		_mesh(figure, body, cloth, Vector3(0, 0.75, 0))
-		_mesh(figure, head, armor, Vector3(0, 1.48, 0))
-		_mesh(figure, shoulders, armor, Vector3(0, 1.17, 0))
-		_mesh(figure, sword, armor, Vector3(0.48, 0.85, 0.1))
+		Kit.add_mesh(figure, body, cloth, Vector3(0, 0.75, 0))
+		Kit.add_mesh(figure, head, armor, Vector3(0, 1.48, 0))
+		Kit.add_mesh(figure, shoulders, armor, Vector3(0, 1.17, 0))
+		Kit.add_mesh(figure, sword, armor, Vector3(0.48, 0.85, 0.1))
 		_figures.append(figure)
-
-
-func _build_embers() -> void:
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(9, 0.2, 9)
-	process.direction = Vector3.UP
-	process.spread = 25.0
-	process.initial_velocity_min = 0.3
-	process.initial_velocity_max = 1.1
-	process.gravity = Vector3(0.1, 0.15, 0)
-	var spark := StandardMaterial3D.new()
-	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spark.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	spark.albedo_color = Color(1.0, 0.5, 0.15)
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.05, 0.05)
-	quad.material = spark
-	var embers := GPUParticles3D.new()
-	embers.amount = _profile["particles"]
-	embers.lifetime = 5.0
-	embers.preprocess = 5.0
-	embers.process_material = process
-	embers.draw_pass_1 = quad
-	embers.visibility_aabb = AABB(Vector3(-12, -1, -12), Vector3(24, 10, 24))
-	add_child(embers)
 
 
 func _build_ui() -> void:
@@ -437,7 +289,7 @@ func _update_stats(delta: float) -> void:
 	# Android'de bellek sorgusu yavaştır; seyrek yapılır.
 	if _memory_in <= 0.0:
 		_memory_in = 30.0
-		_memory = _memory_text()
+		_memory = DeviceInfo.memory_text()
 	if _low_in <= 0.0:
 		_low_in = 5.0
 		_low = _monitor.low_fps()
@@ -460,23 +312,6 @@ func _update_stats(delta: float) -> void:
 	]
 
 
-## Sürecin kullandığı RAM. Android'de sistem sorgusu, Linux'ta /proc okunur.
-func _memory_text() -> String:
-	if OS.get_name() == "Android" and Engine.has_singleton("JavaClassWrapper"):
-		var debug: Variant = Engine.get_singleton("JavaClassWrapper").call("wrap", "android.os.Debug")
-		if debug != null:
-			var kilobytes: Variant = debug.getPss()
-			if kilobytes is int and kilobytes > 0:
-				return "%.0f MB" % (kilobytes / 1024.0)
-	var file := FileAccess.open("/proc/self/status", FileAccess.READ)
-	if file:
-		while not file.eof_reached():
-			var line := file.get_line()
-			if line.begins_with("VmRSS:"):
-				return "%.0f MB" % (line.get_slice(":", 1).strip_edges().to_int() / 1024.0)
-	return "ölçülemiyor"
-
-
 func _report() -> String:
 	var per_minute := PackedStringArray()
 	for value in _monitor.minute_fps:
@@ -497,7 +332,7 @@ func _report() -> String:
 			_gpu_ms, _cpu_ms,
 		],
 		"Bellek: %s | görüntü belleği: %.0f MB" % [
-			_memory_text(),
+			DeviceInfo.memory_text(),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		],
 		"Not: modeller yer tutucu, iskelet animasyonu yok.",
