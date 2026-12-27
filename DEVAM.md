@@ -1,7 +1,7 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** v0.2.19'da korucu karakteri eklendi; A16'da Orta profil ölçümü bekleniyor. Aşama 4 onaysız başlamaz.
+Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** v0.2.19 A16'da Düşük profilde denendi (30,0 FPS, takılma yok); Orta profil ölçümü açık. Aşama 4 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)

@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.19 (ön sürüm); telefonda **henüz denenmedi** (v0.2.17 Düşük profilde denendi). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
+Güncel yayın: v0.2.19 (ön sürüm); telefonda Düşük profilde denendi. Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
 
 ## Yapılan kontroller
 
@@ -188,11 +188,24 @@ Orta profilin kare dağılımı henüz ölçülmedi.
 
 Telefonda **henüz denenmedi**: karakter görünümü, ayak kayması, FPS.
 
+## Galaxy A16, v0.2.19, Düşük profil (27.12.2026, kullanıcının raporu)
+30 FPS sınırı, 2340x1080, 3D ölçek 0,60.
+
+| Ölçü | Sonuç |
+|---|---|
+| Süre / kare | 245 sn / 7354 |
+| Ortalama FPS / en yavaş %1 | 30,0 / 27,6 |
+| 40 ms üstü kare | 4 (hepsi ilk 30 sn'de); en uzun 43 ms |
+| GPU / çizim çağrısı / bellek | 13,4 ms / 56 / 453 MB |
+
+Kullanıcı: görünüm "idare eder", ayak kayması yok, ısınma ve takılma yok.
+Yeni karakterle Orta profil ölçülmedi.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.19 Orta profilde FPS ve takılma dağılımı | Henüz kurulmadı |
+| A16: v0.2.19 Orta profilde FPS ve takılma dağılımı | Ölçülmedi (Düşük profil ölçüldü) |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
