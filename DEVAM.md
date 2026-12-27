@@ -1,12 +1,15 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1 kullanıcı onayıyla kapandı (30 FPS ayarı korundu, ısınma yok).
-**Aşama 2 sürüyor:** v0.2.8 yayımlandı, telefon testi bekleniyor.
+Aşama 1 kapandı. Aşama 2 raporlandı; **yeni koşu hızının denenmesi ve Aşama 3 onayı bekleniyor.** Aşama 3 başlamadı.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.8 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.9 (APK + Windows ZIP + ekran görüntüleri)
+
+## Aşama 2 telefon sonucu (v0.2.8, A16)
+Kontroller rahat, ayak kayması yok, koşu biraz hızlıydı (v0.2.9'da 3,4 / 5,4 m/sn).
+367 sn, ortalama 29,9 FPS, en yavaş %1: 19,7.
 
 ## Aşama 2'de yapılanlar
 - Hareket alanı (`scenes/game.tscn`): yürüme, koşma, hızlı koşu, duvar ve sütun çarpışması
@@ -16,20 +19,18 @@ Aşama 1 kullanıcı onayıyla kapandı (30 FPS ayarı korundu, ısınma yok).
 - Ortak zindan parçaları `scripts/world/dungeon_kit.gd` (grafik testi de kullanır)
 - CI: 24 birim kontrolü, dokunma olaylarıyla hareket denetimi, ekran görüntüsü
 
-## Aşama 2'de kalanlar
-- A16'da FPS ölçümü ve kontrol hissi
-- Ayak kayması, koşu hızları ve kamera uzaklığının kullanıcı geri bildirimiyle ayarı
-- Windows'ta klavye/fare hiç denenmedi
-- Manken geçici: zırh, yüz, silah yok
+## Aşama 2'den açık kalanlar
+- Yeni koşu hızı telefonda denenmedi.
+- Ara sıra takılma olabilir (en yavaş %1: 19,7 FPS); nedeni incelenmedi.
+- Windows'ta klavye/fare hiç denenmedi.
+- Manken geçici: zırh, yüz, silah yok.
 
-## Aşama 1'de tamamlananlar
-- Godot 4.8 proje iskeleti, ayarlar, günlük, yedekli kayıt
-- Dokunmatik ana menü, üç grafik profili, kare sınırı
-- Grafik yük testi, rapor, görünüm karşılaştırması
-- GitHub Actions: testler, imzalı APK, Windows derlemesi, yayın
-
-## Test sonucu (ayrıntı: TEST_RAPORU.md)
-A16, Orta profil, 30 FPS sınırı, 614 sn: her dakika 30,0 FPS, en yavaş %1: 25,7.
+## Aşama 3 (onaydan sonra): grafik altyapısı, ışık, çevre
+- Lisansı uygun PBR taş dokuları; zemin, duvar, sütun ve sahne eşyaları
+- Meşale alevi, atmosfer ve ışık düzeni (A16 bütçesinde)
+- Takılmaların ölçülmesi
+- Zırhlı karakter görünümü için model kaynağına karar
+- Her adımda A16'da FPS ölçümü
 
 ## Aşama 1'den açık kalanlar
 - Windows sürümü hiçbir bilgisayarda çalıştırılmadı.

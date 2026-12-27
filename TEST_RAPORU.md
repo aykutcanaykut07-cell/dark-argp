@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.8 (ön sürüm). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 telefonda **henüz denenmedi**.
+Güncel yayın: v0.2.9 (ön sürüm). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.9 telefonda **henüz denenmedi**.
 
 ## Yapılan kontroller
 
@@ -115,10 +115,24 @@ Güncellemede 30 FPS seçimi korundu; telefon ısınmadı.
 | Ekran görüntüsü (yazılım Vulkan, mobile renderer) | Model, animasyon ve kontroller göründü; FPS değerleri anlamsız |
 | APK | Aynı imza, 29,6 MB |
 
+## Galaxy A16, v0.2.8 hareket testi (27.12.2026, kullanıcı)
+
+| Ölçü | Sonuç |
+|---|---|
+| Kontroller | Rahat |
+| Ayak kayması | Görülmedi |
+| Koşu hızı | Fazla hızlı; biraz azaltılması istendi |
+| Süre | 367 sn |
+| Ortalama FPS / en yavaş %1 | 29,9 / 19,7 |
+| GPU / çizim çağrısı / bellek | 20,3 ms / 69 / 553 MB |
+
+## v0.2.9
+Koşu 3,8→3,4 m/sn, hızlı koşu 6,2→5,4 m/sn. Derleme, 24 kontrol ve hareket denetimi geçti.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: hareket hissi ve FPS | Kullanıcı testi bekleniyor |
+| A16: yeni koşu hızı | Kullanıcı denemesi bekleniyor |
 | A16: Düşük ve Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
