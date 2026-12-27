@@ -3,7 +3,7 @@ extends Node
 
 const SaveStore := preload("res://scripts/core/save_store.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
-const DEFAULTS := {"profile": "medium", "fps_limit": 60, "walk_style": true}
+const DEFAULTS := {"profile": "medium", "fps_limit": 60}
 const FPS_LIMITS := [30, 60, 90]
 
 var values: Dictionary = DEFAULTS.duplicate()
@@ -23,9 +23,6 @@ static func sanitize(input: Dictionary) -> Dictionary:
 	var limit: Variant = input.get("fps_limit")
 	if (limit is int or limit is float) and FPS_LIMITS.has(int(limit)):
 		output["fps_limit"] = int(limit)
-	var walking: Variant = input.get("walk_style")
-	if walking is bool:
-		output["walk_style"] = walking
 	return output
 
 

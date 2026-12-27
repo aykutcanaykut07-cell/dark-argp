@@ -57,14 +57,14 @@ func _run() -> void:
 	await _wait(60)
 	print("Yuruyus: %.2f m, klip %s" % [player.position.distance_to(start), player.current_clip()])
 	_check(player.position.distance_to(start) > 2.0, "joystick ile ilerleme")
-	_check(player.walk_style and player.gait_name == "Walk", "tam itiste yuruyus animasyonu")
+	_check(player.gait_name == "Jog_Fwd", "kosu animasyonu")
 
 	# İkinci parmak joystick basılıyken koşma düğmesine dokunur.
 	var button: Vector2 = game.touch.sprint_center()
 	_touch(1, button, true)
 	_touch(1, button, false)
 	await _wait(30)
-	_check(game.touch.sprint and player.gait_name == "Jog_Fwd", "iki parmakla kosu")
+	_check(game.touch.sprint and player.gait_name == "Sprint", "iki parmakla hizli kosu")
 
 	await _wait(600)
 	print("Duvara dayandi: %s" % player.position)
@@ -73,26 +73,6 @@ func _run() -> void:
 	_touch(0, origin, false)
 	await _wait(40)
 	_check(player.velocity.length() < 0.05 and player.gait_name == "Idle", "birakinca durma")
-
-	# Diğer stil: aynı itiş koşturur, düğme depara kaldırır.
-	game.style_button.pressed.emit()
-	_check(not player.walk_style, "stil dugmesi")
-	player.position = Vector3.ZERO
-	_touch(1, button, true)
-	_touch(1, button, false)
-	_touch(0, origin, true)
-	_drag(0, origin + Vector2(77, -185))
-	await _wait(45)
-	_check(player.gait_name == "Jog_Fwd", "kos + depar: tam itis")
-	_touch(1, button, true)
-	_touch(1, button, false)
-	await _wait(30)
-	_check(player.gait_name == "Sprint", "kos + depar: depar")
-	_touch(1, button, true)
-	_touch(1, button, false)
-	_touch(0, origin, false)
-	game.style_button.pressed.emit()
-	await _wait(10)
 
 	var before: float = game.camera.distance
 	_touch(2, Vector2(origin.x * 3.5, origin.y * 0.8), true)
