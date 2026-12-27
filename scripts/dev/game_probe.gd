@@ -110,7 +110,7 @@ func _take_shots() -> void:
 	await _wait(90)
 	await _save("oyun-yakin.png")
 	# Uzak duvar ve sütun meşalesi: çevre görünümü denetimi.
-	for view in [["oyun-duvar.png", Vector3(-10.5, 0, -10.5), 11.0], ["oyun-sutun.png", Vector3(-3.6, 0, -3.6), 9.0], ["oyun-sancak.png", Vector3(-10.0, 0, 3.0), 11.0]]:
+	for view in [["oyun-duvar.png", Vector3(-10.5, 0, -10.5), 11.0], ["oyun-sutun.png", Vector3(-3.6, 0, -3.6), 9.0], ["oyun-sancak.png", Vector3(-10.0, 0, 4.0), 11.0]]:
 		game.player.position = view[1]
 		game.camera.distance = view[2]
 		game.camera.snap()

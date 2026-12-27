@@ -23,7 +23,7 @@ static func build_environment(parent: Node3D, profile: Dictionary, profile_id: S
 	environment.background_color = Color(0.015, 0.018, 0.032)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.22, 0.26, 0.4)
-	environment.ambient_light_energy = 0.7
+	environment.ambient_light_energy = 0.85
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.07, 0.085, 0.14)
@@ -131,7 +131,7 @@ static func _build_floor(parent: Node3D) -> void:
 static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng: RandomNumberGenerator) -> void:
 	var stonework := pbr("wall", Color(0.82, 0.76, 0.76))
 	var iron := _flat(Color(0.09, 0.085, 0.09), 0.5, 0.8)
-	var cloth := _flat(Color(0.2, 0.025, 0.035), 0.95)
+	var cloth := _flat(Color(0.4, 0.045, 0.06), 0.95)
 	cloth.vertex_color_use_as_albedo = true
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var rod := CylinderMesh.new()
@@ -179,7 +179,7 @@ static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng
 				# Lanetli zindana uygun, soluk yaprak tonu.
 				if leaves == null:
 					leaves = instance.mesh.surface_get_material(0).duplicate()
-					(leaves as BaseMaterial3D).albedo_color = Color(0.5, 0.42, 0.34)
+					(leaves as BaseMaterial3D).albedo_color = Color(0.85, 0.72, 0.6)
 				instance.material_override = leaves
 			holder.add_child(plant)
 
@@ -307,7 +307,7 @@ static func _build_crates(parent: Node3D, body: StaticBody3D) -> void:
 	# (x, z, yükseklik katı, dönüş)
 	var crates := [
 		[-13.9, -13.7, 0, 0.1], [-12.7, -13.9, 0, -0.3], [-13.5, -13.7, 1, 0.5], [-13.9, -12.5, 0, 0.35],
-		[12.9, -13.8, 0, 0.6], [-13.8, 3.4, 0, -0.15], [-13.8, 4.6, 0, 0.2], [-13.8, 3.9, 1, -0.4],
+		[12.9, -13.8, 0, 0.6], [-13.8, 10.4, 0, -0.15], [-13.8, 11.6, 0, 0.2], [-13.8, 10.9, 1, -0.4],
 		[3.0, -13.8, 0, 0.25], [13.9, 6.2, 0, -0.5],
 	]
 	var shape := _box_shape(Vector3(1.08, 1.06, 1.08))
