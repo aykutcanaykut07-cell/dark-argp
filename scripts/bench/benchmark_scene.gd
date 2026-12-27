@@ -7,11 +7,10 @@ const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
 const WARMUP_SECONDS := 3.0
 ## İlk LOOK_COUNT satır görünüm seçeneğidir; sonuncusu ısınma etkisini görmek içindir.
 const DIAG_VARIANTS := [
-	"Şimdiki", "A: hafif meşale gölgesi", "B: tek meşale gölgesi",
-	"C: meşale gölgesi yok", "D: gölge yok, 4 meşale ışığı", "Şimdiki (tekrar)",
+	"Şimdiki", "İki meşale gölgesi (önceki)", "D: 4 meşale ışığı", "Şimdiki (tekrar)",
 ]
-const LOOK_NAMES := ["Şimdiki", "A", "B", "C", "D"]
-const LOOK_COUNT := 5
+const LOOK_NAMES := ["Şimdiki", "Önceki", "D"]
+const LOOK_COUNT := 3
 
 var _profile: Dictionary
 var _monitor := PerfMonitor.new()
@@ -220,8 +219,8 @@ func _build_room() -> void:
 		torch.position = light_at
 		torch.light_color = Color(1.0, 0.58, 0.25)
 		torch.omni_range = 8.0
-		# Nokta ışık gölgesi pahalıdır: yalnızca iki meşalede.
-		torch.shadow_enabled = _profile["shadows"] and i < 2
+		# Nokta ışık gölgesi pahalıdır: sayısını profil belirler.
+		torch.shadow_enabled = _profile["shadows"] and i < int(_profile["torch_shadows"])
 		add_child(torch)
 		_torches.append(torch)
 
@@ -315,7 +314,7 @@ func _build_ui() -> void:
 	_button(row, "Grafik: %s" % _profile["label"], _on_profile)
 	_button(row, "Raporu kopyala", _on_copy)
 	_button(row, "Görünüm: Şimdiki", _on_look)
-	_button(row, "Karşılaştır (60 sn)", _on_diag)
+	_button(row, "Karşılaştır (40 sn)", _on_diag)
 
 
 func _on_menu(_source: Button) -> void:
@@ -357,17 +356,14 @@ func _reset_diag_counters() -> void:
 	_diag_gpu = 0.0
 
 
-## Meşale ayarını seçilen görünüme göre kurar; 0 ve son satır şimdiki görünümdür.
+## Meşale ayarını seçilen görünüme göre kurar; 0 ve son satır profilin kendisidir.
 func _apply_variant(index: int) -> void:
-	var casting := 2
-	if index == 2:
-		casting = 1
-	elif index == 3 or index == 4:
-		casting = 0
+	var casting: int = _profile["torch_shadows"]
+	if index == 1:
+		casting = 2
 	for i in _torches.size():
 		_torches[i].shadow_enabled = _profile["shadows"] and i < casting
-		_torches[i].omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if index == 1 else OmniLight3D.SHADOW_CUBE
-		_torches[i].visible = index != 4 or (i != 1 and i != 4)
+		_torches[i].visible = index != 2 or (i != 1 and i != 4)
 
 
 func _on_look(source: Button) -> void:
