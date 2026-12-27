@@ -51,10 +51,28 @@ https://github.com/aykutcanaykut07-cell/dark-argp/releases/tag/v0.1.2
 - Derleme, 17 test ve ekransız duman testi (teşhis akışı dahil) geçti; APK aynı anahtarla imzalandı.
 - FPS ve bellek düzeltmesinin telefonda işe yarayıp yaramadığı **henüz bilinmiyor**.
 
+## Galaxy A16, v0.1.3 (27.12.2026, kullanıcının raporu)
+Orta profil, 2340x1080, 3D ölçek 0,75, ekran 90 Hz. GPU 36,7 ms, CPU 2,2 ms: sınır ekran kartı.
+Bellek göstergesi çalışıyor (555 MB). 246 çizim çağrısı.
+
+| Kapatılan özellik | FPS | GPU ms |
+|---|---|---|
+| Yok (temel) | 22,5 | 38,6 |
+| Ay gölgesi | 22,5 | 35,6 |
+| Meşale gölgeleri | 22,5 | 29,8 |
+| Parlama | 22,6 | 35,9 |
+| Kıvılcımlar | 22,5 | 38,1 |
+| Meşale ışıkları | 30,0 | 17,5 |
+| Figürler | 22,5 | 32,8 |
+| 3D ölçek 0,60 | 22,5 | 31,9 |
+| Yok (tekrar) | 23,9 | 37,6 |
+
+Sonuç: 30 FPS hedefi bu sürümde **tutmadı**. En büyük yük meşale ışıkları.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.1.3 güncellemesi (üstüne kurulum), bellek, teşhis raporu | Kullanıcı testi bekleniyor |
-| A16: ayar kalıcılığı, menü düğmeleri, 10 dakikalık test | Henüz bildirilmedi |
+| A16: görünüm seçenekleri (v0.1.4) | Kullanıcı testi bekleniyor |
+| A16: güncellemede ayar korunması (açık doğrulama), 10 dakikalık test | Henüz bildirilmedi |
 | Windows testi | Bilgisayarda çalıştırılmadı |

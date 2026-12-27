@@ -5,11 +5,13 @@ extends Node3D
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
 const WARMUP_SECONDS := 3.0
+## İlk LOOK_COUNT satır görünüm seçeneğidir; sonuncusu ısınma etkisini görmek içindir.
 const DIAG_VARIANTS := [
-	"Temel", "Ay gölgesi kapalı", "Meşale gölgeleri kapalı", "Parlama kapalı",
-	"Kıvılcımlar kapalı", "Meşale ışıkları kapalı", "Figürler gizli", "3D ölçek 0,60",
-	"Temel (tekrar)",
+	"Şimdiki", "A: hafif meşale gölgesi", "B: tek meşale gölgesi",
+	"C: meşale gölgesi yok", "D: gölge yok, 4 meşale ışığı", "Şimdiki (tekrar)",
 ]
+const LOOK_NAMES := ["Şimdiki", "A", "B", "C", "D"]
+const LOOK_COUNT := 5
 
 var _profile: Dictionary
 var _monitor := PerfMonitor.new()
@@ -23,9 +25,7 @@ var _refresh_in := 0.0
 var _low := 0.0
 var _low_in := 0.0
 var _smoke := false
-var _moon: DirectionalLight3D
-var _environment: Environment
-var _embers: GPUParticles3D
+var _look := 0
 var _gpu_ms := 0.0
 var _cpu_ms := 0.0
 var _memory := "ölçülemiyor"
@@ -124,7 +124,6 @@ func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
-	_environment = environment
 
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-52, 38, 0)
@@ -135,7 +134,6 @@ func _build_environment() -> void:
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 40.0
 	add_child(moon)
-	_moon = moon
 
 
 func _stone(tint: Color, seed_value: int) -> StandardMaterial3D:
@@ -176,13 +174,16 @@ func _mesh(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshI
 
 
 func _build_room() -> void:
+	# Zemin 4 m'lik parçalıdır: her parça yalnızca kendine ulaşan ışıkları hesaplar.
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(32, 32)
-	# Düz zeminde üç yönlü kaplama gereksizdir: aynı görünüm, daha az doku okuma.
+	floor_mesh.size = Vector2(4, 4)
 	var floor_material := _stone(Color(0.32, 0.3, 0.3), 7)
 	floor_material.uv1_triplanar = false
-	floor_material.uv1_scale = Vector3(9.6, 9.6, 1.0)
-	_mesh(self, floor_mesh, floor_material, Vector3.ZERO)
+	floor_material.uv1_scale = Vector3.ONE
+	for x in 8:
+		for z in 8:
+			var tile := _mesh(self, floor_mesh, floor_material, Vector3(x * 4.0 - 14.0, 0, z * 4.0 - 14.0))
+			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var wall_material := _stone(Color(0.27, 0.26, 0.3), 19)
 	var wall := BoxMesh.new()
@@ -282,7 +283,6 @@ func _build_embers() -> void:
 	embers.draw_pass_1 = quad
 	embers.visibility_aabb = AABB(Vector3(-12, -1, -12), Vector3(24, 10, 24))
 	add_child(embers)
-	_embers = embers
 
 
 func _build_ui() -> void:
@@ -314,7 +314,8 @@ func _build_ui() -> void:
 	_button(row, "Menü", _on_menu)
 	_button(row, "Grafik: %s" % _profile["label"], _on_profile)
 	_button(row, "Raporu kopyala", _on_copy)
-	_button(row, "Teşhis (90 sn)", _on_diag)
+	_button(row, "Görünüm: Şimdiki", _on_look)
+	_button(row, "Karşılaştır (60 sn)", _on_diag)
 
 
 func _on_menu(_source: Button) -> void:
@@ -356,18 +357,28 @@ func _reset_diag_counters() -> void:
 	_diag_gpu = 0.0
 
 
-## Her seferinde yalnızca bir özelliği kapatır; -1 profilin kendisidir.
+## Meşale ayarını seçilen görünüme göre kurar; 0 ve son satır şimdiki görünümdür.
 func _apply_variant(index: int) -> void:
-	_moon.shadow_enabled = _profile["shadows"] and index != 1
+	var casting := 2
+	if index == 2:
+		casting = 1
+	elif index == 3 or index == 4:
+		casting = 0
 	for i in _torches.size():
-		_torches[i].shadow_enabled = _profile["shadows"] and i < 2 and index != 2
-		_torches[i].visible = index != 5
-	_environment.glow_enabled = _profile["glow"] and index != 3
-	_embers.visible = index != 4
-	for figure in _figures:
-		figure.visible = index != 6
-	var render_scale: float = _profile["render_scale"]
-	get_viewport().scaling_3d_scale = 0.6 if index == 7 else render_scale
+		_torches[i].shadow_enabled = _profile["shadows"] and i < casting
+		_torches[i].omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if index == 1 else OmniLight3D.SHADOW_CUBE
+		_torches[i].visible = index != 4 or (i != 1 and i != 4)
+
+
+func _on_look(source: Button) -> void:
+	if _diag_index >= 0:
+		return
+	_look = (_look + 1) % LOOK_COUNT
+	_apply_variant(_look)
+	source.text = "Görünüm: %s" % LOOK_NAMES[_look]
+	# Ortalama yalnızca ekrandaki görünümü ölçsün.
+	_monitor = PerfMonitor.new()
+	_low = 0.0
 
 
 func _step_diag(frame: float) -> void:
@@ -388,7 +399,7 @@ func _step_diag(frame: float) -> void:
 		_apply_variant(_diag_index)
 		return
 	_diag_index = -1
-	_apply_variant(-1)
+	_apply_variant(_look)
 	Settings.apply()
 	# Teşhis kareleri normal ortalamaya karışmasın.
 	_monitor = PerfMonitor.new()
@@ -402,7 +413,7 @@ func _step_diag(frame: float) -> void:
 func _button(parent: Node, text: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(250, 72)
+	button.custom_minimum_size = Vector2(240, 72)
 	button.add_theme_font_size_override("font_size", 26)
 	button.pressed.connect(action.bind(button))
 	parent.add_child(button)
@@ -441,9 +452,9 @@ func _update_stats(delta: float) -> void:
 	var seconds := int(_monitor.elapsed) % 60
 	var last_line := "Süre %02d:%02d%s" % [minutes, seconds, "  (10 dakika tamam)" if minutes >= 10 else ""]
 	if _diag_index >= 0:
-		last_line = "Teşhis %d/%d: %s" % [_diag_index + 1, DIAG_VARIANTS.size(), DIAG_VARIANTS[_diag_index]]
+		last_line = "Ölçüm %d/%d: %s" % [_diag_index + 1, DIAG_VARIANTS.size(), DIAG_VARIANTS[_diag_index]]
 	elif not _diag_lines.is_empty():
-		last_line += "  | teşhis bitti, raporu kopyala"
+		last_line += "  | ölçüm bitti, raporu kopyala"
 	_stats.text = "FPS %d | ortalama %.1f | en yavaş %%1: %.1f\nGPU %.1f ms | CPU %.1f ms\nBellek %s | görüntü belleği %.0f MB\n%s" % [
 		Engine.get_frames_per_second(), _monitor.average_fps(), _low,
 		_gpu_ms, _cpu_ms,
@@ -494,7 +505,8 @@ func _report() -> String:
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		],
 		"Not: modeller yer tutucu, iskelet animasyonu yok.",
-		"Teşhis:\n" + "\n".join(_diag_lines) if not _diag_lines.is_empty() else "Teşhis: yapılmadı",
+		"Ekrandaki görünüm: %s" % LOOK_NAMES[_look],
+		"Karşılaştırma:\n" + "\n".join(_diag_lines) if not _diag_lines.is_empty() else "Karşılaştırma: yapılmadı",
 	])
 
 
