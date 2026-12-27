@@ -9,6 +9,8 @@ const ACCELERATION := 18.0
 const TURN_SPEED := 12.0
 ## Her yürüyüş klibinin ayak kaydırmadan oynadığı yaklaşık hız (m/sn).
 const CLIP_SPEEDS := {"Walk": 1.6, "Jog_Fwd": 3.8, "Sprint": 6.2}
+## Yalnızca karakteri aydınlatan ışıkların katmanı.
+const CHARACTER_LAYER := 2
 
 ## Ekran düzlemi: x sağ, y aşağı. Uzunluk 0..1.
 var move_input := Vector2.ZERO
@@ -53,6 +55,7 @@ func _ready() -> void:
 	var model: Node = (load(MODEL_PATH) as PackedScene).instantiate()
 	_visual.add_child(model)
 	_dress(model)
+	_add_character_lights()
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		push_error("Modelde AnimationPlayer yok")
@@ -61,19 +64,36 @@ func _ready() -> void:
 	_play("Idle", 0.0)
 
 
+## Karakter karanlık zeminde seçilsin: gölgesiz iki yön ışığı, zemini etkilemez.
+func _add_character_lights() -> void:
+	_character_light(Vector3(-35, 20, 0), Color(1.0, 0.82, 0.62), 1.1)
+	_character_light(Vector3(-20, 190, 0), Color(0.55, 0.68, 1.0), 1.6)
+
+
+func _character_light(angles: Vector3, color: Color, energy: float) -> void:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = angles
+	light.light_color = color
+	light.light_energy = energy
+	light.light_cull_mask = 1 << (CHARACTER_LAYER - 1)
+	light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(light)
+
+
 ## Mankenin parlak renklerini koyu deri ve metalle değiştirir.
 func _dress(model: Node) -> void:
 	var leather := StandardMaterial3D.new()
-	leather.albedo_color = Color(0.30, 0.22, 0.18)
+	leather.albedo_color = Color(0.48, 0.37, 0.29)
 	leather.roughness = 0.6
 	leather.rim_enabled = true
-	leather.rim = 0.35
+	leather.rim = 0.6
 	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.55, 0.55, 0.6)
+	steel.albedo_color = Color(0.72, 0.72, 0.78)
 	steel.metallic = 0.85
 	steel.roughness = 0.35
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
+		instance.set_layer_mask_value(CHARACTER_LAYER, true)
 		for surface in instance.mesh.get_surface_count():
 			var original := instance.mesh.surface_get_material(surface)
 			var is_joint := original != null and original.resource_name.contains("Joint")

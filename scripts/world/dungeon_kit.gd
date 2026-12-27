@@ -169,8 +169,22 @@ static func build_embers(parent: Node3D, profile: Dictionary) -> void:
 	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spark.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	spark.albedo_color = Color(1.0, 0.5, 0.15)
+	# Kare yerine yumuşak kenarlı, yuvarlak kor.
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var dot := GradientTexture2D.new()
+	dot.gradient = fade
+	dot.width = 32
+	dot.height = 32
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	spark.albedo_texture = dot
+	spark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spark.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.05, 0.05)
+	quad.size = Vector2(0.09, 0.09)
 	quad.material = spark
 	var embers := GPUParticles3D.new()
 	embers.amount = profile["particles"]
