@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.9 (ön sürüm). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.9 telefonda **henüz denenmedi**.
+Güncel yayın: v0.2.10 (ön sürüm). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.10 telefonda **henüz denenmedi**.
 
 ## Yapılan kontroller
 
@@ -129,10 +129,14 @@ Güncellemede 30 FPS seçimi korundu; telefon ısınmadı.
 ## v0.2.9
 Koşu 3,8→3,4 m/sn, hızlı koşu 6,2→5,4 m/sn. Derleme, 24 kontrol ve hareket denetimi geçti.
 
+## v0.2.10
+İki hareket stili. Derleme, 29 birim kontrolü, iki stili de dolaşan hareket denetimi ve APK imzası geçti.
+Telefonda **henüz denenmedi**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: yeni koşu hızı | Kullanıcı denemesi bekleniyor |
+| A16: hareket stilleri | Kullanıcı denemesi bekleniyor |
 | A16: Düşük ve Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
