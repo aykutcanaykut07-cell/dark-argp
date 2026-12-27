@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.1.3 (ön sürüm). Gerçek cihazda henüz **test edilmedi** (v0.1.2 kısmen denendi).
+Güncel yayın: v0.1.4 (ön sürüm). Gerçek cihazda henüz **test edilmedi** (v0.1.2 ve v0.1.3 denendi).
 
 ## Yapılan kontroller
 
@@ -68,6 +68,10 @@ Bellek göstergesi çalışıyor (555 MB). 246 çizim çağrısı.
 | Yok (tekrar) | 23,9 | 37,6 |
 
 Sonuç: 30 FPS hedefi bu sürümde **tutmadı**. En büyük yük meşale ışıkları.
+
+## v0.1.4
+Parçalı zemin (gölge çizimine katılmaz) ve meşale görünüm seçenekleri A–D.
+Derleme, 17 test, ekransız duman testi ve APK imzası geçti. Telefonda etkisi **bilinmiyor**.
 
 ## Yapılmayan kontroller
 

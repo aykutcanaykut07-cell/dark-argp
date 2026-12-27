@@ -4,14 +4,14 @@ Son güncelleme: 27 Aralık 2026. Aşama 1 devam ediyor, **tamamlanmadı**.
 
 ## Kaldığımız yer
 Depo: github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık).
-v0.1.2 A16'da çalıştı ama Orta profilde ortalama 22,5 FPS (hedef 30).
-v0.1.3 yayımlandı (iyileştirme + teşhis testi); telefonda henüz denenmedi.
+A16 ölçümü (v0.1.3): 22,5 FPS, GPU 36,7 ms; en büyük yük meşale ışıkları.
+v0.1.4 yayımlandı (parçalı zemin + A–D görünüm seçenekleri), telefonda denenmedi.
 Aşama 1 **tamamlanmadı**.
 
 ## Sıradaki işlem
-1. Kullanıcı: v0.1.3'ü üstüne kurup teşhis testini çalıştırmak, raporu göndermek.
-2. Ölçüme göre iyileştirmek; görünümü etkileyen bir ödün gerekirse kullanıcıya sormak.
-3. Ayar kalıcılığı ve 10 dakikalık testi doğrulamak, Aşama 1 raporu, Aşama 2 onayı.
+1. Kullanıcı: v0.1.4'te karşılaştırma raporunu göndermek, kabul ettiği görünümü söylemek.
+2. Seçilen görünümü Orta profile uygulamak, 10 dakikalık test ve ayar kalıcılığı.
+3. Aşama 1 raporu, Aşama 2 onayı.
 
 ## Kararlar
 - Godot 4.8, GDScript. Android (Mobile renderer, arm64) + Windows (Forward+).
