@@ -80,11 +80,16 @@ func _test_profiles() -> void:
 func _test_movement() -> void:
 	check(TouchControls.stick_value(Vector2(5, 0), 110.0) == Vector2.ZERO, "olu bolge")
 	check(is_equal_approx(TouchControls.stick_value(Vector2(0, -500), 110.0).length(), 1.0), "joystick siniri")
-	check(Player.target_speed(0.0, true) == 0.0, "girdi yokken dur")
-	check(Player.target_speed(0.3, false) == Player.WALK_SPEED, "az itince yuru")
-	check(Player.target_speed(1.0, false) == Player.JOG_SPEED, "tam itince kos")
-	check(Player.target_speed(1.0, true) == Player.SPRINT_SPEED, "hizli kosu")
-	check(Player.gait(0.0) == "Idle" and Player.gait(Player.SPRINT_SPEED) == "Sprint", "animasyon secimi")
+	check(Player.target_speed(0.0, true, true) == 0.0, "girdi yokken dur")
+	check(Player.target_speed(0.3, false, false) == Player.WALK_SPEED, "az itince yuru")
+	check(Player.target_speed(1.0, false, false) == Player.JOG_SPEED, "tam itince kos")
+	check(Player.target_speed(1.0, false, true) == Player.BRISK_SPEED, "yuru stili tam itis")
+	check(Player.target_speed(1.0, true, true) == Player.SPRINT_SPEED, "dugmeyle kosu")
+	check(Player.gait(Player.BRISK_SPEED, true) == "Walk", "yuru stili animasyonu")
+	check(Player.gait(Player.SPRINT_SPEED, true) == "Jog_Fwd", "yuru stili kosu animasyonu")
+	check(Player.gait(Player.SPRINT_SPEED, false) == "Sprint", "depar animasyonu")
+	check(Player.gait(0.0, false) == "Idle", "bekleme animasyonu")
+	check(is_equal_approx(Player.playback_speed("Idle", 0.0, true), 1.0), "beklemede oynatma hizi")
 
 
 func _test_perf() -> void:

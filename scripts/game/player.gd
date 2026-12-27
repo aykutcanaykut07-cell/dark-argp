@@ -2,19 +2,29 @@ extends CharacterBody3D
 ## Oyuncu karakteri: hareket, çarpışma, yön ve animasyon.
 
 const MODEL_PATH := "res://assets/characters/mannequin/AnimationLibrary_Godot_Standard.gltf"
-const WALK_SPEED := 1.6
-const JOG_SPEED := 3.4
+## "Koş + Depar" stili: az itince yürü, tam itince koş, düğmeyle depar.
+const WALK_SPEED := 1.8
+const JOG_SPEED := 4.0
 const SPRINT_SPEED := 5.4
+## "Yürü + Koş" stili: joystick yürütür, düğme koşturur.
+const STROLL_SPEED := 1.5
+const BRISK_SPEED := 2.6
 const ACCELERATION := 18.0
 const TURN_SPEED := 12.0
-## Her yürüyüş klibinin ayak kaydırmadan oynadığı yaklaşık hız (m/sn).
-const CLIP_SPEEDS := {"Walk": 1.6, "Jog_Fwd": 3.8, "Sprint": 6.2}
+## Klibin oynatma hızı = gerçek hız / bu değer. Ölçülen doğal adım hızları
+## Walk 1.06 ve Jog_Fwd 5.85 m/sn; "Koş + Depar" koşusu için kullanıcının
+## telefonda onayladığı 3.8 korunur.
+const WALK_REFERENCE := 1.25
+const SPRINT_REFERENCE := 6.2
+const JOG_REFERENCE := 3.8
+const RUN_REFERENCE := 5.85
 ## Yalnızca karakteri aydınlatan ışıkların katmanı.
 const CHARACTER_LAYER := 2
 
 ## Ekran düzlemi: x sağ, y aşağı. Uzunluk 0..1.
 var move_input := Vector2.ZERO
 var sprinting := false
+var walk_style := true
 var camera_yaw := 0.0
 var gait_name := ""
 
@@ -22,22 +32,36 @@ var _visual: Node3D
 var _animation: AnimationPlayer
 
 
-static func target_speed(strength: float, sprint: bool) -> float:
+static func target_speed(strength: float, sprint: bool, walking: bool) -> float:
 	if strength < 0.1:
 		return 0.0
 	if sprint:
 		return SPRINT_SPEED
-	return WALK_SPEED if strength < 0.55 else JOG_SPEED
+	if strength < 0.55:
+		return STROLL_SPEED if walking else WALK_SPEED
+	return BRISK_SPEED if walking else JOG_SPEED
 
 
-static func gait(speed: float) -> String:
+static func gait(speed: float, walking: bool) -> String:
 	if speed < 0.2:
 		return "Idle"
+	if walking:
+		return "Walk" if speed < 3.4 else "Jog_Fwd"
 	if speed < 2.6:
 		return "Walk"
-	if speed < 5.0:
-		return "Jog_Fwd"
-	return "Sprint"
+	return "Jog_Fwd" if speed < 4.7 else "Sprint"
+
+
+static func playback_speed(clip: String, speed: float, walking: bool) -> float:
+	var reference := 0.0
+	match clip:
+		"Walk":
+			reference = WALK_REFERENCE
+		"Jog_Fwd":
+			reference = RUN_REFERENCE if walking else JOG_REFERENCE
+		"Sprint":
+			reference = SPRINT_REFERENCE
+	return clampf(speed / reference, 0.7, 2.1) if reference > 0.0 else 1.0
 
 
 func _ready() -> void:
@@ -125,7 +149,7 @@ func _play(base: String, blend: float) -> void:
 func _physics_process(delta: float) -> void:
 	var strength := minf(move_input.length(), 1.0)
 	var direction := Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw).normalized()
-	var wanted := direction * target_speed(strength, sprinting)
+	var wanted := direction * target_speed(strength, sprinting, walk_style)
 	velocity = velocity.move_toward(wanted, ACCELERATION * delta)
 	velocity.y = 0.0
 	move_and_slide()
@@ -139,8 +163,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var real := get_real_velocity()
 	var speed := Vector2(real.x, real.z).length()
-	var next := gait(speed)
+	var next := gait(speed, walk_style)
 	if next != gait_name:
 		_play(next, 0.2)
-	var reference: float = CLIP_SPEEDS.get(gait_name, 0.0)
-	_animation.speed_scale = clampf(speed / reference, 0.7, 1.4) if reference > 0.0 else 1.0
+	_animation.speed_scale = playback_speed(gait_name, speed, walk_style)

@@ -14,6 +14,7 @@ const WARMUP_SECONDS := 3.0
 var player: Player
 var camera: FollowCamera
 var touch: TouchControls
+var style_button: Button
 
 var _profile: Dictionary
 var _torches: Array[OmniLight3D] = []
@@ -40,6 +41,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.snap()
 	player.camera_yaw = camera.yaw
+	player.walk_style = Settings.values["walk_style"]
 	_build_ui()
 
 	var arguments := OS.get_cmdline_user_args()
@@ -79,6 +81,17 @@ func _build_ui() -> void:
 	_button(row, "Menü", _to_menu)
 	var copy := _button(row, "Raporu kopyala", Callable())
 	copy.pressed.connect(_copy_report.bind(copy))
+	style_button = _button(row, _style_text(), _toggle_style)
+
+
+func _style_text() -> String:
+	return "Stil: Yürü + Koş" if player.walk_style else "Stil: Koş + Depar"
+
+
+func _toggle_style() -> void:
+	player.walk_style = not player.walk_style
+	Settings.set_value("walk_style", player.walk_style)
+	style_button.text = _style_text()
 
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
@@ -152,6 +165,7 @@ func _report() -> String:
 		"Çözünürlük: %dx%d | 3D ölçek: %.2f" % [size.x, size.y, _profile["render_scale"]],
 		"Profil: %s | kare sınırı: %d" % [_profile["label"], Settings.values["fps_limit"]],
 		"Süre: %.0f sn" % _monitor.elapsed,
+		_style_text(),
 		"Ortalama FPS: %.1f | en yavaş %%1: %.1f" % [_monitor.average_fps(), _monitor.low_fps()],
 		"GPU %.1f ms | çizim çağrısı: %d" % [
 			RenderingServer.viewport_get_measured_render_time_gpu(rid),
