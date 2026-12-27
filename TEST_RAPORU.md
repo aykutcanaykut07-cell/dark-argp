@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.1.4 (ön sürüm). Gerçek cihazda henüz **test edilmedi** (v0.1.2 ve v0.1.3 denendi).
+Güncel yayın: v0.1.5 (ön sürüm). Gerçek cihazda henüz **test edilmedi** (v0.1.2–v0.1.4 denendi).
 
 ## Yapılan kontroller
 
@@ -73,10 +73,27 @@ Sonuç: 30 FPS hedefi bu sürümde **tutmadı**. En büyük yük meşale ışık
 Parçalı zemin (gölge çizimine katılmaz) ve meşale görünüm seçenekleri A–D.
 Derleme, 17 test, ekransız duman testi ve APK imzası geçti. Telefonda etkisi **bilinmiyor**.
 
+## Galaxy A16, v0.1.4 karşılaştırması (27.12.2026, kullanıcının raporu)
+
+| Görünüm | FPS | GPU ms |
+|---|---|---|
+| Şimdiki (parçalı zemin) | 22,5 | 37,2 |
+| A: hafif meşale gölgesi | 22,5 | 32,4 |
+| B: tek meşale gölgesi | 22,5 | 32,3 |
+| C: meşale gölgesi yok | 22,5 | 27,7 |
+| D: C + 4 meşale ışığı | 30,0 | 24,6 |
+
+Kullanıcı **C**'yi seçti.
+
+## v0.1.5
+- Orta profilde meşale gölgesi kapalı (Yüksek profilde 2 meşale gölgesi sürüyor).
+- Android kare zamanlaması `swappy_mode=0`.
+- Derleme, 17 test ve ekransız duman testi geçti. Telefonda FPS **henüz ölçülmedi**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: görünüm seçenekleri (v0.1.4) | Kullanıcı testi bekleniyor |
-| A16: güncellemede ayar korunması (açık doğrulama), 10 dakikalık test | Henüz bildirilmedi |
+| A16: v0.1.5 ile 10 dakikalık test (hedef ≥30 FPS) | Kullanıcı testi bekleniyor |
+| A16: güncellemede ayar korunması (açık doğrulama) | Henüz bildirilmedi |
 | Windows testi | Bilgisayarda çalıştırılmadı |
