@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.1.2 (ön sürüm). Gerçek cihazda **test edilmedi**.
+Güncel yayın: v0.1.3 (ön sürüm). Gerçek cihazda henüz **test edilmedi** (v0.1.2 kısmen denendi).
 
 ## Yapılan kontroller
 
@@ -35,10 +35,26 @@ https://github.com/aykutcanaykut07-cell/dark-argp/releases/tag/v0.1.2
 | APK içeriği | Arşiv sağlam, yalnız arm64, paket adı doğru, test dosyası yok |
 | Windows ZIP | Yayımlandı, 37,5 MB, çalıştırılmadı |
 
+## Galaxy A16, v0.1.2 (27.12.2026, kullanıcının ekran görüntüsü)
+
+| Kontrol | Sonuç |
+|---|---|
+| Kurulum ve açılış | Test sahnesi çalışıyor |
+| Test ekranındaki düğmeler ve yazılar | Ekrana sığıyor |
+| FPS, Orta profil, 03:14 anında | **Hedefin altında**: ortalama 22,5, en yavaş %1 18,5 (hedef ≥30) |
+| Görüntü belleği | 164 MB |
+| Bellek (RAM) göstergesi | **Hata**: "ölçülemiyor" |
+
+## v0.1.3 değişiklikleri
+- Zeminde üç yönlü doku kaplama kaldırıldı; ay gölgesi iki bölme, 40 m mesafe.
+- Android bellek sorgusu değiştirildi; GPU/CPU süresi ve 90 sn teşhis testi eklendi.
+- Derleme, 17 test ve ekransız duman testi (teşhis akışı dahil) geçti; APK aynı anahtarla imzalandı.
+- FPS ve bellek düzeltmesinin telefonda işe yarayıp yaramadığı **henüz bilinmiyor**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| Galaxy A16: kurulum, menü, ayar kalıcılığı, güncelleme, 10 dk FPS | Kullanıcı testi bekleniyor |
-| Grafiklerin görsel denetimi | Ekranlı çalıştırma yapılmadı |
+| A16: v0.1.3 güncellemesi (üstüne kurulum), bellek, teşhis raporu | Kullanıcı testi bekleniyor |
+| A16: ayar kalıcılığı, menü düğmeleri, 10 dakikalık test | Henüz bildirilmedi |
 | Windows testi | Bilgisayarda çalıştırılmadı |

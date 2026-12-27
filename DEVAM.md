@@ -4,13 +4,14 @@ Son güncelleme: 27 Aralık 2026. Aşama 1 devam ediyor, **tamamlanmadı**.
 
 ## Kaldığımız yer
 Depo: github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık).
-Gizli değerler eklendi. v0.1.2 APK ve Windows ZIP yayımlandı.
-Telefonda henüz test edilmedi. Aşama 1 **tamamlanmadı**.
+v0.1.2 A16'da çalıştı ama Orta profilde ortalama 22,5 FPS (hedef 30).
+v0.1.3 yayımlandı (iyileştirme + teşhis testi); telefonda henüz denenmedi.
+Aşama 1 **tamamlanmadı**.
 
 ## Sıradaki işlem
-1. Kullanıcı: A16'da kurulum ve test (KURULUM.md 4 ve 6).
-2. Sorunları düzeltmek; güncellemenin üstüne kurulduğunu yeni sürümle doğrulamak.
-3. Aşama 1 raporu, ardından Aşama 2 için onay.
+1. Kullanıcı: v0.1.3'ü üstüne kurup teşhis testini çalıştırmak, raporu göndermek.
+2. Ölçüme göre iyileştirmek; görünümü etkileyen bir ödün gerekirse kullanıcıya sormak.
+3. Ayar kalıcılığı ve 10 dakikalık testi doğrulamak, Aşama 1 raporu, Aşama 2 onayı.
 
 ## Kararlar
 - Godot 4.8, GDScript. Android (Mobile renderer, arm64) + Windows (Forward+).
@@ -23,7 +24,7 @@ Telefonda henüz test edilmedi. Aşama 1 **tamamlanmadı**.
 
 ## Durum
 Kod derleniyor ve otomatik testlerden geçiyor (ayrıntı: TEST_RAPORU.md).
-Menü ve grafik testi henüz hiçbir ekranda denenmedi.
+Grafik testi A16'da çalıştı (v0.1.2); ayrıntı TEST_RAPORU.md.
 
 ## Bekleyenler
 - Windows bilgisayar durumu kullanıcıdan gelecek.
