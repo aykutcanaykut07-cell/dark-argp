@@ -179,7 +179,7 @@ static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng
 				# Lanetli zindana uygun, soluk yaprak tonu.
 				if leaves == null:
 					leaves = instance.mesh.surface_get_material(0).duplicate()
-					(leaves as BaseMaterial3D).albedo_color = Color(0.85, 0.72, 0.6)
+					(leaves as BaseMaterial3D).albedo_color = Color(0.22, 0.3, 0.13)
 				instance.material_override = leaves
 			holder.add_child(plant)
 
