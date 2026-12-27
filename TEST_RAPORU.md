@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.15 (ön sürüm); telefonda **henüz denenmedi**. Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
+Güncel yayın: v0.2.17 (ön sürüm); telefonda **henüz denenmedi** (görünüm v0.2.15'te ölçüldü). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
 
 ## Yapılan kontroller
 
@@ -148,10 +148,28 @@ Derleme, 24 birim kontrolü, hareket denetimi ve APK imzası geçti.
 
 Görüntülerden düzeltilenler: duvar dipleri karanlıktı, sarmaşık rengi yanlıştı, sandıklar sancağın önündeydi.
 
+## Galaxy A16, v0.2.15 hareket testi (27.12.2026, kullanıcının raporu)
+Orta profil, 30 FPS sınırı, 2340x1080, 3D ölçek 0,75.
+
+| Ölçü | Sonuç | v0.2.8 |
+|---|---|---|
+| Süre | 294 sn | 367 sn |
+| Ortalama FPS / en yavaş %1 | 29,9 / 19,7 | 29,9 / 19,7 |
+| GPU | 24,8 ms | 20,3 ms |
+| Çizim çağrısı | 122 | 69 |
+| Bellek | 553 MB | 553 MB |
+
+Ortalama hedefte. En yavaş %1 yeni grafiklerden önceki değerle aynı; nedeni henüz bilinmiyor.
+Görünüm ve ısınma için kullanıcı yorumu bekleniyor.
+
+## v0.2.17
+Rapora takılma teşhisi (kare süresi dağılımı) eklendi. 25 birim kontrolü ve hareket denetimi geçti.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.15 APK'sı (FPS, görünüm, ısınma) | Henüz kurulmadı |
+| A16: v0.2.17 takılma dağılımı | Henüz kurulmadı |
+| A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Düşük ve Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |

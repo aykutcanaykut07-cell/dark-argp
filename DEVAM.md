@@ -1,11 +1,11 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** ilk sürüm (v0.2.15) hazır, A16 ölçümü bekleniyor. Aşama 4 onaysız başlamaz.
+Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** v0.2.15 A16'da 29,9 FPS ölçüldü; v0.2.17 takılma teşhisi ekliyor. Aşama 4 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.15 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.17 (APK + Windows ZIP + ekran görüntüleri)
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
@@ -33,9 +33,9 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Eşyalar: `assets/props/KAYNAK.md` (Quaternius, CC0)
 
 ## Aşama 3'te açık kalanlar
-- A16'da FPS, takılma ve görünüm ölçülmedi.
+- Görünüm ve ısınma için kullanıcı yorumu bekleniyor.
 - Zırhlı karakter modeli kaynağına karar verilmedi (manken duruyor).
-- Takılmaların nedeni incelenmedi.
+- Takılmaların nedeni belli değil; v0.2.17 raporundaki dağılım bekleniyor.
 - Sütun arkasında kalan karakter görünmeyebilir.
 - Yağmur/kar yok (mekân kapalı zindan); açık alan yapılınca eklenecek.
 - Grafik testi sahnesi de yeni odayı kullanır; eski FPS değerleriyle birebir karşılaştırılamaz.
