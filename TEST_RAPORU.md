@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.1.5 (ön sürüm). Galaxy A16'da 10 dakikalık grafik testi geçti.
+Güncel yayın: v0.2.8 (ön sürüm). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 telefonda **henüz denenmedi**.
 
 ## Yapılan kontroller
 
@@ -103,11 +103,22 @@ Orta profil, 30 FPS sınırı, 2340x1080, 3D ölçek 0,75.
 
 Hedef (10 dakika ≥30 FPS): **tuttu**.
 
+## Aşama 1 kapanışı (27.12.2026, kullanıcı bildirimi)
+Güncellemede 30 FPS seçimi korundu; telefon ısınmadı.
+
+## Aşama 2, v0.2.8 (27.12.2026, GitHub Actions)
+
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 24 geçti |
+| Hareket denetimi (ekransız, sanal dokunma): joystick, iki parmakla hızlı koşu, çarpışma, durma, yakınlaştırma | Geçti |
+| Ekran görüntüsü (yazılım Vulkan, mobile renderer) | Model, animasyon ve kontroller göründü; FPS değerleri anlamsız |
+| APK | Aynı imza, 29,6 MB |
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: güncellemede ayar korunması | Açıkça doğrulanmadı |
-| A16: ısınma ve gözle görülen takılma | Bildirilmedi |
+| A16: hareket hissi ve FPS | Kullanıcı testi bekleniyor |
 | A16: Düşük ve Yüksek profil | Ölçülmedi |
-| Windows testi | Bilgisayarda çalıştırılmadı |
+| Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |

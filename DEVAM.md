@@ -1,11 +1,26 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1'in performans hedefi tuttu. **Kapanış için kullanıcı onayı bekleniyor.** Aşama 2 başlamadı.
+Aşama 1 kullanıcı onayıyla kapandı (30 FPS ayarı korundu, ısınma yok).
+**Aşama 2 sürüyor:** v0.2.8 yayımlandı, telefon testi bekleniyor.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.1.5 (APK + Windows ZIP)
+- Güncel yayın: v0.2.8 (APK + Windows ZIP + ekran görüntüleri)
+
+## Aşama 2'de yapılanlar
+- Hareket alanı (`scenes/game.tscn`): yürüme, koşma, hızlı koşu, duvar ve sütun çarpışması
+- Takip kamerası, iki parmakla ve fare tekerleğiyle yakınlaştırma
+- Joystick + "Koş" düğmesi; PC'de WASD/oklar, Shift, Esc
+- CC0 animasyonlu manken (`assets/characters/mannequin/KAYNAK.md`)
+- Ortak zindan parçaları `scripts/world/dungeon_kit.gd` (grafik testi de kullanır)
+- CI: 24 birim kontrolü, dokunma olaylarıyla hareket denetimi, ekran görüntüsü
+
+## Aşama 2'de kalanlar
+- A16'da FPS ölçümü ve kontrol hissi
+- Ayak kayması, koşu hızları ve kamera uzaklığının kullanıcı geri bildirimiyle ayarı
+- Windows'ta klavye/fare hiç denenmedi
+- Manken geçici: zırh, yüz, silah yok
 
 ## Aşama 1'de tamamlananlar
 - Godot 4.8 proje iskeleti, ayarlar, günlük, yedekli kayıt
@@ -16,20 +31,10 @@ Aşama 1'in performans hedefi tuttu. **Kapanış için kullanıcı onayı beklen
 ## Test sonucu (ayrıntı: TEST_RAPORU.md)
 A16, Orta profil, 30 FPS sınırı, 614 sn: her dakika 30,0 FPS, en yavaş %1: 25,7.
 
-## Açık kalanlar
-- Güncellemede ayarların korunduğu kullanıcıdan açıkça doğrulanmadı.
-- Isınma ve gözle görülen takılma bildirilmedi.
-- Windows sürümü derlendi ama hiçbir bilgisayarda çalıştırılmadı.
-- Yüksek ve Düşük profiller A16'da ölçülmedi.
+## Aşama 1'den açık kalanlar
+- Windows sürümü hiçbir bilgisayarda çalıştırılmadı.
+- Düşük ve Yüksek profiller A16'da ölçülmedi.
 - Kayıt sistemi otomatik testten geçti; oyun kaydı henüz yok.
-- Modeller yer tutucu; iskelet animasyonu yükü ölçülmedi.
-
-## Sıradaki: Aşama 2 (onaydan sonra)
-1. Dokunmatik joystick; PC'de klavye ve fare
-2. Karakterin yürümesi, koşması ve çarpışma
-3. Karakteri izleyen kamera ve yakınlaştırma
-4. İskelet animasyonlu karakter modeli (lisansı uygun paket gerekir)
-5. A16'da yeniden FPS ölçümü
 
 ## Kararlar
 - Godot 4.8, GDScript. Android (Mobile renderer, arm64) + Windows (Forward+).
