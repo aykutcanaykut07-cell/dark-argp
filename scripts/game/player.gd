@@ -1,7 +1,7 @@
 extends CharacterBody3D
 ## Oyuncu karakteri: hareket, çarpışma, yön ve animasyon.
 
-const MODEL_PATH := "res://assets/characters/mannequin/AnimationLibrary_Godot_Standard.gltf"
+const MODEL_PATH := "res://assets/characters/ranger/ranger.gltf"
 const WALK_SPEED := 1.8
 const JOG_SPEED := 4.0
 const SPRINT_SPEED := 5.4
@@ -66,8 +66,8 @@ func _ready() -> void:
 
 ## Karakter karanlık zeminde seçilsin: gölgesiz iki yön ışığı, zemini etkilemez.
 func _add_character_lights() -> void:
-	_character_light(Vector3(-35, 20, 0), Color(1.0, 0.82, 0.62), 0.9)
-	_character_light(Vector3(-20, 190, 0), Color(0.55, 0.68, 1.0), 1.6)
+	_character_light(Vector3(-35, 20, 0), Color(1.0, 0.84, 0.66), 1.3)
+	_character_light(Vector3(-20, 190, 0), Color(0.55, 0.68, 1.0), 1.1)
 
 
 func _character_light(angles: Vector3, color: Color, energy: float) -> void:
@@ -80,25 +80,10 @@ func _character_light(angles: Vector3, color: Color, energy: float) -> void:
 	add_child(light)
 
 
-## Mankenin parlak renklerini koyu deri ve metalle değiştirir.
+## Kendi dokuları korunur; karakter ışıklarının katmanına alınır.
 func _dress(model: Node) -> void:
-	var leather := StandardMaterial3D.new()
-	leather.albedo_color = Color(0.25, 0.23, 0.25)
-	leather.roughness = 0.45
-	leather.metallic = 0.35
-	leather.rim_enabled = true
-	leather.rim = 0.6
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.72, 0.72, 0.78)
-	steel.metallic = 0.85
-	steel.roughness = 0.35
 	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var instance := node as MeshInstance3D
-		instance.set_layer_mask_value(CHARACTER_LAYER, true)
-		for surface in instance.mesh.get_surface_count():
-			var original := instance.mesh.surface_get_material(surface)
-			var is_joint := original != null and original.resource_name.contains("Joint")
-			instance.set_surface_override_material(surface, steel if is_joint else leather)
+		(node as MeshInstance3D).set_layer_mask_value(CHARACTER_LAYER, true)
 
 
 func clip_for(base: String) -> String:

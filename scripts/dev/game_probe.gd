@@ -109,6 +109,12 @@ func _take_shots() -> void:
 	game.camera.distance = 5.5
 	await _wait(90)
 	await _save("oyun-yakin.png")
+	# Karakter kameraya dönük: model ve kıyafet denetimi.
+	game.player.get_child(1).rotation.y = game.camera.yaw
+	game.camera.distance = 3.8
+	game.camera.snap()
+	await _wait(30)
+	await _save("oyun-karakter.png")
 	# Uzak duvar ve sütun meşalesi: çevre görünümü denetimi.
 	for view in [["oyun-duvar.png", Vector3(-10.5, 0, -10.5), 11.0], ["oyun-sutun.png", Vector3(-3.6, 0, -3.6), 9.0], ["oyun-sancak.png", Vector3(-10.0, 0, 4.0), 11.0]]:
 		game.player.position = view[1]
