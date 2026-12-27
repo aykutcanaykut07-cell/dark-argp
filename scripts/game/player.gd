@@ -66,7 +66,7 @@ func _ready() -> void:
 
 ## Karakter karanlık zeminde seçilsin: gölgesiz iki yön ışığı, zemini etkilemez.
 func _add_character_lights() -> void:
-	_character_light(Vector3(-35, 20, 0), Color(1.0, 0.82, 0.62), 1.1)
+	_character_light(Vector3(-35, 20, 0), Color(1.0, 0.82, 0.62), 0.9)
 	_character_light(Vector3(-20, 190, 0), Color(0.55, 0.68, 1.0), 1.6)
 
 
@@ -83,8 +83,9 @@ func _character_light(angles: Vector3, color: Color, energy: float) -> void:
 ## Mankenin parlak renklerini koyu deri ve metalle değiştirir.
 func _dress(model: Node) -> void:
 	var leather := StandardMaterial3D.new()
-	leather.albedo_color = Color(0.48, 0.37, 0.29)
-	leather.roughness = 0.6
+	leather.albedo_color = Color(0.25, 0.23, 0.25)
+	leather.roughness = 0.45
+	leather.metallic = 0.35
 	leather.rim_enabled = true
 	leather.rim = 0.6
 	var steel := StandardMaterial3D.new()

@@ -184,7 +184,7 @@ static func build_embers(parent: Node3D, profile: Dictionary) -> void:
 	spark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	spark.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.09, 0.09)
+	quad.size = Vector2(0.07, 0.07)
 	quad.material = spark
 	var embers := GPUParticles3D.new()
 	embers.amount = profile["particles"]
