@@ -1,21 +1,16 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1 kapandı. Aşama 2'de hareket ayarı sürüyor; **kullanıcının stil seçimi bekleniyor.** Aşama 3 başlamadı.
+Aşama 1 kapandı. Aşama 2 raporlandı; **Aşama 3 onayı bekleniyor.** Aşama 3 başlamadı.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.10 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.11 (APK + Windows ZIP + ekran görüntüleri)
 
-## Hareket geri bildirimi
-v0.2.8: kontroller rahat, ayak kayması yok, koşu hızlıydı.
-Sonra: tam itiş (Koş kapalı) yavaş geldi; yürüyüş ve koşu daha çok ayrışsın istendi.
-v0.2.10: "Stil" düğmesi iki seçenek sunar (tercih kaydedilir):
-- Yürü + Koş (varsayılan): tam itiş 2,6 yürüyüş, Koş 5,4 koşu
-- Koş + Depar: tam itiş 4,0 koşu, Koş 5,4 depar
+## Hareket (kullanıcı kararı)
+"Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
+Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 Ölçülen doğal klip hızları: Walk 1,06, Jog 5,85, Sprint 8,87 m/sn.
-Bu yüzden 3 m/sn üstünde yürüyüş animasyonu inandırıcı olmuyor.
-"Yürü + Koş" tam itişinde hafif ayak kayması beklenir (hız sınırlandı).
 
 ## Aşama 2'de yapılanlar
 - Hareket alanı (`scenes/game.tscn`): yürüme, koşma, hızlı koşu, duvar ve sütun çarpışması
@@ -26,7 +21,6 @@ Bu yüzden 3 m/sn üstünde yürüyüş animasyonu inandırıcı olmuyor.
 - CI: 24 birim kontrolü, dokunma olaylarıyla hareket denetimi, ekran görüntüsü
 
 ## Aşama 2'den açık kalanlar
-- Hareket stili seçilmedi.
 - Ara sıra takılma olabilir (en yavaş %1: 19,7 FPS); nedeni incelenmedi.
 - Windows'ta klavye/fare hiç denenmedi.
 - Manken geçici: zırh, yüz, silah yok.
