@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.11 (ön sürüm). Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
+Güncel yayın: v0.2.15 (ön sürüm); telefonda **henüz denenmedi**. Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
 
 ## Yapılan kontroller
 
@@ -137,10 +137,21 @@ Telefonda **henüz denenmedi**.
 Kullanıcı v0.2.10'daki "Koş + Depar" stilini seçti; kalıcı yapıldı, diğer stil kaldırıldı.
 Derleme, 24 birim kontrolü, hareket denetimi ve APK imzası geçti.
 
+## Aşama 3, v0.2.12–v0.2.15 (27.12.2026, GitHub Actions)
+
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 24 geçti |
+| Ekransız duman testi ve dokunmayla hareket denetimi | Geçti |
+| Ekran görüntüsü (yazılım Vulkan, mobile renderer) | Kaplamalar, alev, eşyalar göründü; FPS değerleri anlamsız |
+| APK / Windows ZIP (v0.2.15) | Oluştu; APK 44,7 MB (önceki 29,6 MB) |
+
+Görüntülerden düzeltilenler: duvar dipleri karanlıktı, sarmaşık rengi yanlıştı, sandıklar sancağın önündeydi.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.11 APK'sı | Henüz kurulmadı |
+| A16: v0.2.15 APK'sı (FPS, görünüm, ısınma) | Henüz kurulmadı |
 | A16: Düşük ve Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |

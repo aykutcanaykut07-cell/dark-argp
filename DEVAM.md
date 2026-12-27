@@ -1,11 +1,11 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 27 Aralık 2026.
-Aşama 1 kapandı. Aşama 2 raporlandı; **Aşama 3 onayı bekleniyor.** Aşama 3 başlamadı.
+Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** ilk sürüm (v0.2.15) hazır, A16 ölçümü bekleniyor. Aşama 4 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.11 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.15 (APK + Windows ZIP + ekran görüntüleri)
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
@@ -25,12 +25,20 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Windows'ta klavye/fare hiç denenmedi.
 - Manken geçici: zırh, yüz, silah yok.
 
-## Aşama 3 (onaydan sonra): grafik altyapısı, ışık, çevre
-- Lisansı uygun PBR taş dokuları; zemin, duvar, sütun ve sahne eşyaları
-- Meşale alevi, atmosfer ve ışık düzeni (A16 bütçesinde)
-- Takılmaların ölçülmesi
-- Zırhlı karakter görünümü için model kaynağına karar
-- Her adımda A16'da FPS ölçümü
+## Aşama 3'te yapılanlar (v0.2.15)
+- PBR taş kaplamalar (zemin, duvar, sütun): `assets/textures/KAYNAK.md` (Poly Haven, CC0)
+- Uzak duvarlar yüksek (payanda, sancak, sarmaşık), yakın duvarlar alçak; sekizgen sütunlar
+- Gölgelendiricili meşale alevi ve ışık halesi; sandıklar, moloz
+- Meşaleler sütun ve uzak duvarlara dağıtıldı; ışık sayısı profil başına aynı (4/6/8)
+- Eşyalar: `assets/props/KAYNAK.md` (Quaternius, CC0)
+
+## Aşama 3'te açık kalanlar
+- A16'da FPS, takılma ve görünüm ölçülmedi.
+- Zırhlı karakter modeli kaynağına karar verilmedi (manken duruyor).
+- Takılmaların nedeni incelenmedi.
+- Sütun arkasında kalan karakter görünmeyebilir.
+- Yağmur/kar yok (mekân kapalı zindan); açık alan yapılınca eklenecek.
+- Grafik testi sahnesi de yeni odayı kullanır; eski FPS değerleriyle birebir karşılaştırılamaz.
 
 ## Aşama 1'den açık kalanlar
 - Windows sürümü hiçbir bilgisayarda çalıştırılmadı.
