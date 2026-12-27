@@ -14,6 +14,7 @@ const WALL_AT := 15.5
 ## Kameranın karşısındaki duvarlar yüksek, kameraya yakın olanlar alçaktır.
 const FAR_HEIGHT := 3.6
 const NEAR_HEIGHT := 0.9
+const PILLAR_RING := 7.5
 
 
 static func build_environment(parent: Node3D, profile: Dictionary, profile_id: String) -> void:
@@ -108,7 +109,8 @@ static func build_room(parent: Node3D, profile: Dictionary, solid: bool) -> Arra
 	var trim := pbr("trim", Color(1.25, 1.2, 1.25))
 	_build_floor(parent)
 	_build_walls(parent, body, trim, rng)
-	var torches := _build_pillars(parent, body, profile, trim)
+	var torches := _build_torches(parent, profile)
+	_build_pillars(parent, body, trim)
 	_build_crates(parent, body)
 	_build_rubble(parent, rng)
 	return torches
@@ -127,7 +129,7 @@ static func _build_floor(parent: Node3D) -> void:
 
 
 static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng: RandomNumberGenerator) -> void:
-	var stonework := pbr("wall", Color(0.62, 0.6, 0.66))
+	var stonework := pbr("wall", Color(0.82, 0.76, 0.76))
 	var iron := _flat(Color(0.09, 0.085, 0.09), 0.5, 0.8)
 	var cloth := _flat(Color(0.2, 0.025, 0.035), 0.95)
 	cloth.vertex_color_use_as_albedo = true
@@ -137,6 +139,7 @@ static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng
 	rod.bottom_radius = 0.035
 	rod.height = 1.6
 	var vine := 0
+	var leaves: Material = null
 	for side in 4:
 		var far := side >= 2
 		var height := FAR_HEIGHT if far else NEAR_HEIGHT
@@ -170,13 +173,18 @@ static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng
 			vine += 1
 			plant.position = Vector3(x + rng.randf_range(-0.4, 0.4), FAR_HEIGHT - rng.randf_range(0.1, 0.4), -0.63)
 			plant.rotation.y = PI
-			for mesh in plant.find_children("*", "MeshInstance3D", true, false):
-				(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for node in plant.find_children("*", "MeshInstance3D", true, false):
+				var instance := node as MeshInstance3D
+				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				# Lanetli zindana uygun, soluk yaprak tonu.
+				if leaves == null:
+					leaves = instance.mesh.surface_get_material(0).duplicate()
+					(leaves as BaseMaterial3D).albedo_color = Color(0.5, 0.42, 0.34)
+				instance.material_override = leaves
 			holder.add_child(plant)
 
 
-static func _build_pillars(parent: Node3D, body: StaticBody3D, profile: Dictionary, trim: Material) -> Array[OmniLight3D]:
-	var torches: Array[OmniLight3D] = []
+static func _build_pillars(parent: Node3D, body: StaticBody3D, trim: Material) -> void:
 	var pillar := Meshes.lathe(PackedVector2Array([
 		Vector2(0.78, 0.0), Vector2(0.78, 0.22), Vector2(0.64, 0.3), Vector2(0.52, 0.44),
 		Vector2(0.45, 2.7), Vector2(0.58, 2.84), Vector2(0.58, 2.94), Vector2(0.7, 3.04), Vector2(0.7, 3.3),
@@ -184,7 +192,35 @@ static func _build_pillars(parent: Node3D, body: StaticBody3D, profile: Dictiona
 	var pillar_shape := CylinderShape3D.new()
 	pillar_shape.radius = 0.65
 	pillar_shape.height = 3.3
+	for i in 8:
+		var angle := i * TAU / 8.0
+		var base := Vector3(sin(angle), 0, cos(angle)) * PILLAR_RING
+		var column := add_mesh(parent, pillar, trim, base)
+		column.rotation.y = angle - PI / 8.0
+		if body:
+			_add_collider(body, pillar_shape, base + Vector3(0, 1.65, 0))
 
+
+## Meşale yerleri: [tutamağın konumu, duvardan/sütundan dışarı bakan yön].
+## Sıra önemlidir: profil, listenin başından kaç meşale yakılacağını belirler.
+static func _torch_spots(count: int) -> Array:
+	# Uzak duvarların payandaları (kameranın karşısındaki iki duvar).
+	var walls := [
+		[Vector3(-8.0, 0, -14.3), Vector3.BACK], [Vector3(-14.3, 0, -8.0), Vector3.RIGHT],
+		[Vector3(8.0, 0, -14.3), Vector3.BACK], [Vector3(-14.3, 0, 8.0), Vector3.RIGHT],
+	]
+	var pillars := []
+	# Önce çapraz sütunlar, ardından eksendekiler.
+	for i in [5, 1, 3, 7, 4, 6, 0, 2]:
+		var angle: float = i * TAU / 8.0
+		var outward := Vector3(sin(angle), 0, cos(angle))
+		pillars.append([outward * (PILLAR_RING - 0.72), -outward])
+	var wall_count := count / 2 if count < 6 else (2 if count < 8 else 4)
+	return walls.slice(0, wall_count) + pillars.slice(0, count - wall_count)
+
+
+static func _build_torches(parent: Node3D, profile: Dictionary) -> Array[OmniLight3D]:
+	var torches: Array[OmniLight3D] = []
 	var iron := _flat(Color(0.1, 0.09, 0.09), 0.45, 0.85)
 	var wood := _flat(Color(0.12, 0.07, 0.045), 0.85)
 	var handle := CylinderMesh.new()
@@ -198,30 +234,21 @@ static func _build_pillars(parent: Node3D, body: StaticBody3D, profile: Dictiona
 	var arm := Meshes.block(Vector3(0.07, 0.07, 0.32), 1.0)
 	var flame := _flame_mesh()
 	var halo := _halo_mesh()
-
-	var count: int = profile["torches"]
-	for i in 8:
-		var angle := i * TAU / 8.0
-		var outward := Vector3(sin(angle), 0, cos(angle))
-		var base := outward * 7.5
-		var column := add_mesh(parent, pillar, trim, base)
-		column.rotation.y = angle - PI / 8.0
-		if body:
-			_add_collider(body, pillar_shape, base + Vector3(0, 1.65, 0))
-		if i >= count:
-			continue
-		var mount := outward * 6.78
+	var spots := _torch_spots(int(profile["torches"]))
+	for i in spots.size():
+		var mount: Vector3 = spots[i][0]
+		var facing: Vector3 = spots[i][1]
 		add_mesh(parent, handle, wood, mount + Vector3(0, 2.05, 0))
 		add_mesh(parent, cup, iron, mount + Vector3(0, 2.38, 0))
-		var bracket := add_mesh(parent, arm, iron, outward * 6.93 + Vector3(0, 2.02, 0))
-		bracket.rotation.y = angle
+		var bracket := add_mesh(parent, arm, iron, mount - facing * 0.15 + Vector3(0, 2.02, 0))
+		bracket.rotation.y = atan2(facing.x, facing.z)
 		for part in [[flame, 2.7], [halo, 2.65]]:
 			var effect := add_mesh(parent, part[0], null, mount + Vector3(0, part[1], 0))
 			effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var torch := OmniLight3D.new()
-		torch.position = outward * 6.45 + Vector3(0, 2.7, 0)
+		torch.position = mount + facing * 0.35 + Vector3(0, 2.7, 0)
 		torch.light_color = Color(1.0, 0.56, 0.22)
-		torch.omni_range = 8.5
+		torch.omni_range = 9.5
 		# Nokta ışık gölgesi pahalıdır: sayısını profil belirler.
 		torch.shadow_enabled = profile["shadows"] and i < int(profile["torch_shadows"])
 		parent.add_child(torch)
@@ -356,7 +383,7 @@ static func build_embers(parent: Node3D, profile: Dictionary) -> void:
 	spark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	spark.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.07, 0.07)
+	quad.size = Vector2(0.045, 0.045)
 	quad.material = spark
 	var embers := GPUParticles3D.new()
 	embers.amount = profile["particles"]
