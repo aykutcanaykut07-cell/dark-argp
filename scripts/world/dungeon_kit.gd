@@ -1,18 +1,35 @@
 extends RefCounted
 ## Test sahnelerinin ortak zindan parçaları: ortam, oda, meşaleler, kıvılcımlar.
 
+const Meshes := preload("res://scripts/world/dungeon_mesh.gd")
+const FlameShader := preload("res://scripts/world/flame.gdshader")
+const CRATE := preload("res://assets/props/Prop_Crate.gltf")
+const VINES: Array[PackedScene] = [
+	preload("res://assets/props/Prop_Vine1.gltf"),
+	preload("res://assets/props/Prop_Vine2.gltf"),
+	preload("res://assets/props/Prop_Vine4.gltf"),
+]
+## Duvar merkezlerinin oda merkezine uzaklığı; iç yüz 0.5 m içeridedir.
+const WALL_AT := 15.5
+## Kameranın karşısındaki duvarlar yüksek, kameraya yakın olanlar alçaktır.
+const FAR_HEIGHT := 3.6
+const NEAR_HEIGHT := 0.9
+
 
 static func build_environment(parent: Node3D, profile: Dictionary, profile_id: String) -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.03, 0.035, 0.06)
+	environment.background_color = Color(0.015, 0.018, 0.032)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.22, 0.26, 0.4)
-	environment.ambient_light_energy = 0.6
+	environment.ambient_light_energy = 0.7
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.09, 0.1, 0.16)
-	environment.fog_density = 0.018
+	environment.fog_light_color = Color(0.07, 0.085, 0.14)
+	environment.fog_density = 0.02
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 0.92
 	environment.glow_enabled = profile["glow"]
 	environment.glow_intensity = 0.6
 	# Hacimsel sis ve SSAO yalnızca PC'deki Forward+ renderer'da vardır.
@@ -35,31 +52,25 @@ static func build_environment(parent: Node3D, profile: Dictionary, profile_id: S
 	parent.add_child(moon)
 
 
-static func stone(tint: Color, seed_value: int) -> StandardMaterial3D:
-	var noise := FastNoiseLite.new()
-	noise.seed = seed_value
-	noise.frequency = 0.02
-	noise.fractal_octaves = 5
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.45, 0.45, 0.45))
-	ramp.set_color(1, Color.WHITE)
-	var albedo := NoiseTexture2D.new()
-	albedo.noise = noise
-	albedo.seamless = true
-	albedo.color_ramp = ramp
-	var normal := NoiseTexture2D.new()
-	normal.noise = noise
-	normal.seamless = true
-	normal.as_normal_map = true
-	normal.bump_strength = 6.0
-	var material := StandardMaterial3D.new()
+## Renk, normal ve ORM dokularından oluşan taş malzemesi.
+static func pbr(kind: String, tint: Color) -> ORMMaterial3D:
+	var material := ORMMaterial3D.new()
 	material.albedo_color = tint
-	material.albedo_texture = albedo
+	material.albedo_texture = load("res://assets/textures/%s_diff.jpg" % kind)
 	material.normal_enabled = true
-	material.normal_texture = normal
-	material.roughness = 0.85
-	material.uv1_triplanar = true
-	material.uv1_scale = Vector3(0.3, 0.3, 0.3)
+	material.normal_texture = load("res://assets/textures/%s_nor_gl.jpg" % kind)
+	material.ao_enabled = true
+	material.ao_light_affect = 0.5
+	material.orm_texture = load("res://assets/textures/%s_arm.jpg" % kind)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return material
+
+
+static func _flat(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
 	return material
 
 
@@ -80,70 +91,137 @@ static func _add_collider(body: StaticBody3D, shape: Shape3D, at: Vector3, yaw: 
 	body.add_child(collider)
 
 
+static func _box_shape(size: Vector3) -> BoxShape3D:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	return shape
+
+
 ## Odayı kurar ve meşale ışıklarını döndürür. solid: duvar ve sütunlar geçilemez.
 static func build_room(parent: Node3D, profile: Dictionary, solid: bool) -> Array[OmniLight3D]:
-	var torches: Array[OmniLight3D] = []
 	var body: StaticBody3D = null
 	if solid:
 		body = StaticBody3D.new()
 		parent.add_child(body)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var trim := pbr("trim", Color(1.25, 1.2, 1.25))
+	_build_floor(parent)
+	_build_walls(parent, body, trim, rng)
+	var torches := _build_pillars(parent, body, profile, trim)
+	_build_crates(parent, body)
+	_build_rubble(parent, rng)
+	return torches
 
+
+static func _build_floor(parent: Node3D) -> void:
 	# Zemin 4 m'lik parçalıdır: her parça yalnızca kendine ulaşan ışıkları hesaplar.
-	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(4, 4)
-	var floor_material := stone(Color(0.32, 0.3, 0.3), 7)
-	floor_material.uv1_triplanar = false
-	floor_material.uv1_scale = Vector3.ONE
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(4, 4)
+	var material := pbr("floor", Color(0.8, 0.77, 0.78))
+	material.uv1_scale = Vector3(2, 2, 2)
 	for x in 8:
 		for z in 8:
-			var tile := add_mesh(parent, floor_mesh, floor_material, Vector3(x * 4.0 - 14.0, 0, z * 4.0 - 14.0))
+			var tile := add_mesh(parent, mesh, material, Vector3(x * 4.0 - 14.0, 0, z * 4.0 - 14.0))
 			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var wall_material := stone(Color(0.27, 0.26, 0.3), 19)
-	var wall := BoxMesh.new()
-	wall.size = Vector3(32, 2.0, 1)
-	var wall_shape := BoxShape3D.new()
-	wall_shape.size = Vector3(32, 4.0, 1)
-	for i in 4:
-		var angle := i * PI / 2.0
-		var at := Vector3(sin(angle) * 15.5, 1.0, cos(angle) * 15.5)
-		var instance := add_mesh(parent, wall, wall_material, at)
-		instance.rotation.y = angle
-		if body:
-			_add_collider(body, wall_shape, at, angle)
 
-	var pillar := CylinderMesh.new()
-	pillar.top_radius = 0.45
-	pillar.bottom_radius = 0.6
-	pillar.height = 3.2
+static func _build_walls(parent: Node3D, body: StaticBody3D, trim: Material, rng: RandomNumberGenerator) -> void:
+	var stonework := pbr("wall", Color(0.62, 0.6, 0.66))
+	var iron := _flat(Color(0.09, 0.085, 0.09), 0.5, 0.8)
+	var cloth := _flat(Color(0.2, 0.025, 0.035), 0.95)
+	cloth.vertex_color_use_as_albedo = true
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.035
+	rod.bottom_radius = 0.035
+	rod.height = 1.6
+	var vine := 0
+	for side in 4:
+		var far := side >= 2
+		var height := FAR_HEIGHT if far else NEAR_HEIGHT
+		var holder := Node3D.new()
+		holder.rotation.y = side * PI / 2.0
+		holder.position = Vector3(sin(holder.rotation.y), 0, cos(holder.rotation.y)) * WALL_AT
+		parent.add_child(holder)
+		# Yerel -Z odanın içine bakar.
+		for part in 4:
+			var x := part * 8.0 - 12.0
+			add_mesh(holder, Meshes.block(Vector3(8, height, 1), 2.6, part * 8.0), stonework, Vector3(x, height / 2.0, 0))
+			add_mesh(holder, Meshes.block(Vector3(8, 0.22, 1.2), 2.0, part * 8.0), trim, Vector3(x, height + 0.11, 0))
+			add_mesh(holder, Meshes.block(Vector3(8, 0.3, 1.16), 2.0, part * 8.0), trim, Vector3(x, 0.15, 0))
+		if body:
+			_add_collider(body, _box_shape(Vector3(32, 4.0, 1)), holder.position + Vector3(0, 2.0, 0), holder.rotation.y)
+		if not far:
+			continue
+		var buttress := Meshes.block(Vector3(0.9, FAR_HEIGHT + 0.45, 0.5), 2.0)
+		for x in [-15.0, -8.0, 0.0, 8.0, 15.0]:
+			add_mesh(holder, buttress, trim, Vector3(x, (FAR_HEIGHT + 0.45) / 2.0, -0.7))
+			if body:
+				var at: Vector3 = holder.transform * Vector3(x, 1.8, -0.7)
+				_add_collider(body, _box_shape(Vector3(0.9, 3.6, 0.5)), at, holder.rotation.y)
+		for x in [-4.0, 4.0]:
+			var banner := add_mesh(holder, Meshes.banner(1.4, 2.4, rng), cloth, Vector3(x, 3.25, -0.6))
+			banner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var bar := add_mesh(holder, rod, iron, Vector3(x, 3.27, -0.6))
+			bar.rotation.z = PI / 2.0
+		for x in [-12.6, -10.4, -1.7, 6.0, 11.3, 13.2]:
+			var plant: Node3D = VINES[vine % VINES.size()].instantiate()
+			vine += 1
+			plant.position = Vector3(x + rng.randf_range(-0.4, 0.4), FAR_HEIGHT - rng.randf_range(0.1, 0.4), -0.63)
+			plant.rotation.y = PI
+			for mesh in plant.find_children("*", "MeshInstance3D", true, false):
+				(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(plant)
+
+
+static func _build_pillars(parent: Node3D, body: StaticBody3D, profile: Dictionary, trim: Material) -> Array[OmniLight3D]:
+	var torches: Array[OmniLight3D] = []
+	var pillar := Meshes.lathe(PackedVector2Array([
+		Vector2(0.78, 0.0), Vector2(0.78, 0.22), Vector2(0.64, 0.3), Vector2(0.52, 0.44),
+		Vector2(0.45, 2.7), Vector2(0.58, 2.84), Vector2(0.58, 2.94), Vector2(0.7, 3.04), Vector2(0.7, 3.3),
+	]), 8, 2.0)
 	var pillar_shape := CylinderShape3D.new()
-	pillar_shape.radius = 0.6
-	pillar_shape.height = 3.2
-	var flame := SphereMesh.new()
-	flame.radius = 0.14
-	flame.height = 0.36
-	var flame_material := StandardMaterial3D.new()
-	flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame_material.albedo_color = Color(1.0, 0.55, 0.15)
-	flame_material.emission_enabled = true
-	flame_material.emission = Color(1.0, 0.45, 0.1)
-	flame_material.emission_energy_multiplier = 3.0
+	pillar_shape.radius = 0.65
+	pillar_shape.height = 3.3
+
+	var iron := _flat(Color(0.1, 0.09, 0.09), 0.45, 0.85)
+	var wood := _flat(Color(0.12, 0.07, 0.045), 0.85)
+	var handle := CylinderMesh.new()
+	handle.top_radius = 0.05
+	handle.bottom_radius = 0.035
+	handle.height = 0.55
+	var cup := CylinderMesh.new()
+	cup.top_radius = 0.13
+	cup.bottom_radius = 0.06
+	cup.height = 0.16
+	var arm := Meshes.block(Vector3(0.07, 0.07, 0.32), 1.0)
+	var flame := _flame_mesh()
+	var halo := _halo_mesh()
 
 	var count: int = profile["torches"]
 	for i in 8:
 		var angle := i * TAU / 8.0
-		var base := Vector3(sin(angle) * 7.5, 0, cos(angle) * 7.5)
-		add_mesh(parent, pillar, wall_material, base + Vector3(0, 1.6, 0))
+		var outward := Vector3(sin(angle), 0, cos(angle))
+		var base := outward * 7.5
+		var column := add_mesh(parent, pillar, trim, base)
+		column.rotation.y = angle - PI / 8.0
 		if body:
-			_add_collider(body, pillar_shape, base + Vector3(0, 1.6, 0))
+			_add_collider(body, pillar_shape, base + Vector3(0, 1.65, 0))
 		if i >= count:
 			continue
-		var light_at := base * 0.88 + Vector3(0, 2.4, 0)
-		add_mesh(parent, flame, flame_material, light_at)
+		var mount := outward * 6.78
+		add_mesh(parent, handle, wood, mount + Vector3(0, 2.05, 0))
+		add_mesh(parent, cup, iron, mount + Vector3(0, 2.38, 0))
+		var bracket := add_mesh(parent, arm, iron, outward * 6.93 + Vector3(0, 2.02, 0))
+		bracket.rotation.y = angle
+		for part in [[flame, 2.7], [halo, 2.65]]:
+			var effect := add_mesh(parent, part[0], null, mount + Vector3(0, part[1], 0))
+			effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var torch := OmniLight3D.new()
-		torch.position = light_at
-		torch.light_color = Color(1.0, 0.58, 0.25)
-		torch.omni_range = 8.0
+		torch.position = outward * 6.45 + Vector3(0, 2.7, 0)
+		torch.light_color = Color(1.0, 0.56, 0.22)
+		torch.omni_range = 8.5
 		# Nokta ışık gölgesi pahalıdır: sayısını profil belirler.
 		torch.shadow_enabled = profile["shadows"] and i < int(profile["torch_shadows"])
 		parent.add_child(torch)
@@ -151,9 +229,113 @@ static func build_room(parent: Node3D, profile: Dictionary, solid: bool) -> Arra
 	return torches
 
 
+static func _flame_mesh() -> QuadMesh:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.05
+	var texture := NoiseTexture2D.new()
+	texture.width = 128
+	texture.height = 128
+	texture.seamless = true
+	texture.noise = noise
+	var material := ShaderMaterial.new()
+	material.shader = FlameShader
+	material.set_shader_parameter("noise", texture)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.55, 0.85)
+	mesh.material = material
+	return mesh
+
+
+static func _soft_dot(size: int) -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var dot := GradientTexture2D.new()
+	dot.gradient = fade
+	dot.width = size
+	dot.height = size
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	return dot
+
+
+## Alevin çevresindeki sıcak ışık halesi.
+static func _halo_mesh() -> QuadMesh:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.disable_fog = true
+	material.albedo_color = Color(1.0, 0.42, 0.1, 0.16)
+	material.albedo_texture = _soft_dot(64)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(1.5, 1.5)
+	mesh.material = material
+	return mesh
+
+
+static func _build_crates(parent: Node3D, body: StaticBody3D) -> void:
+	# (x, z, yükseklik katı, dönüş)
+	var crates := [
+		[-13.9, -13.7, 0, 0.1], [-12.7, -13.9, 0, -0.3], [-13.5, -13.7, 1, 0.5], [-13.9, -12.5, 0, 0.35],
+		[12.9, -13.8, 0, 0.6], [-13.8, 3.4, 0, -0.15], [-13.8, 4.6, 0, 0.2], [-13.8, 3.9, 1, -0.4],
+		[3.0, -13.8, 0, 0.25], [13.9, 6.2, 0, -0.5],
+	]
+	var shape := _box_shape(Vector3(1.08, 1.06, 1.08))
+	for entry in crates:
+		var crate: Node3D = CRATE.instantiate()
+		crate.position = Vector3(entry[0], entry[2] * 1.06, entry[1])
+		crate.rotation.y = entry[3]
+		parent.add_child(crate)
+		if body and entry[2] == 0:
+			_add_collider(body, shape, crate.position + Vector3(0, 0.53, 0), entry[3])
+
+
+## Duvar ve sütun diplerine dökülmüş taş parçaları; tek çizim çağrısı.
+static func _build_rubble(parent: Node3D, rng: RandomNumberGenerator) -> void:
+	var material := pbr("trim", Color(1.2, 1.15, 1.15))
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3(0.8, 0.8, 0.8)
+	var places: Array[Transform3D] = []
+	var scatter := func(center: Vector3, spread: float, amount: int, largest: float) -> void:
+		for i in amount:
+			var size := rng.randf_range(0.06, largest) * rng.randf_range(0.5, 1.0)
+			var at := center + Vector3(rng.randfn(0.0, spread), size * 0.2, rng.randfn(0.0, spread))
+			at.x = clampf(at.x, -14.85, 14.85)
+			at.z = clampf(at.z, -14.85, 14.85)
+			var basis := Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6))
+			places.append(Transform3D(basis.scaled(Vector3(size, size * 0.7, size)), at))
+	for i in 28:
+		var along := rng.randf_range(-13.0, 13.0)
+		var side := i % 4
+		var edge := 14.6 if side < 2 else -14.6
+		var center := Vector3(along, 0, edge) if side % 2 == 0 else Vector3(edge, 0, along)
+		scatter.call(center, 0.45, 9, 0.5)
+	for i in 8:
+		var angle := i * TAU / 8.0 + 0.35
+		scatter.call(Vector3(sin(angle), 0, cos(angle)) * 8.1, 0.25, 6, 0.28)
+	# Zemine seyrek çakıl
+	for i in 90:
+		scatter.call(Vector3(rng.randf_range(-13, 13), 0, rng.randf_range(-13, 13)), 0.2, 1, 0.1)
+
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = Meshes.rock(rng)
+	multi.instance_count = places.size()
+	for i in places.size():
+		multi.set_instance_transform(i, places[i])
+	var rubble := MultiMeshInstance3D.new()
+	rubble.multimesh = multi
+	rubble.material_override = material
+	rubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(rubble)
+
+
 static func flicker(torches: Array[OmniLight3D], time: float) -> void:
 	for i in torches.size():
-		torches[i].light_energy = 2.2 + sin(time * 9.0 + i * 2.1) * 0.35 + sin(time * 23.0 + i) * 0.15
+		torches[i].light_energy = 2.4 + sin(time * 9.0 + i * 2.1) * 0.35 + sin(time * 23.0 + i) * 0.15
 
 
 static func build_embers(parent: Node3D, profile: Dictionary) -> void:
@@ -170,17 +352,7 @@ static func build_embers(parent: Node3D, profile: Dictionary) -> void:
 	spark.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	spark.albedo_color = Color(1.0, 0.5, 0.15)
 	# Kare yerine yumuşak kenarlı, yuvarlak kor.
-	var fade := Gradient.new()
-	fade.set_color(0, Color.WHITE)
-	fade.set_color(1, Color(1, 1, 1, 0))
-	var dot := GradientTexture2D.new()
-	dot.gradient = fade
-	dot.width = 32
-	dot.height = 32
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(1.0, 0.5)
-	spark.albedo_texture = dot
+	spark.albedo_texture = _soft_dot(32)
 	spark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	spark.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var quad := QuadMesh.new()
