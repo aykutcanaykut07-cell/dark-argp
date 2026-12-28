@@ -28,6 +28,11 @@ var _stats: Label
 var _time := 0.0
 var _last_tick := 0
 var _refresh_in := 0.0
+var _gpu_total := 0.0
+var _gpu_frames := 0
+var _gpu_worst := 0.0
+var _impact_time := 0.0
+var _impact_spikes := 0
 
 
 func _ready() -> void:
@@ -180,6 +185,7 @@ func _process(delta: float) -> void:
 	_last_tick = now
 	if _time > WARMUP_SECONDS and frame < 1.0:
 		_monitor.add_frame(frame)
+		_measure(frame)
 	Kit.flicker(_torches, _time)
 
 	var keys := _keyboard()
@@ -196,6 +202,19 @@ func _process(delta: float) -> void:
 		_stats.text = "FPS %d | ortalama %.1f | GPU %.1f ms" % [Engine.get_frames_per_second(), _monitor.average_fps(), gpu]
 
 
+## GPU ortalaması ve takılmaların darbe anlarıyla ilişkisi.
+func _measure(frame: float) -> void:
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	if gpu > 0.0:
+		_gpu_total += gpu
+		_gpu_frames += 1
+		_gpu_worst = maxf(_gpu_worst, gpu)
+	if Time.get_ticks_msec() - director.last_impact_msec < 200:
+		_impact_time += frame
+		if frame > 0.04:
+			_impact_spikes += 1
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_to_menu()
@@ -204,7 +223,6 @@ func _notification(what: int) -> void:
 
 
 func _report() -> String:
-	var rid := get_viewport().get_viewport_rid()
 	var size := DisplayServer.window_get_size()
 	return "\n".join([
 		"Dark ARPG savaş raporu, sürüm %s" % ProjectSettings.get_setting("application/config/version"),
@@ -214,8 +232,11 @@ func _report() -> String:
 		"Süre: %.0f sn" % _monitor.elapsed,
 		"Ortalama FPS: %.1f | en yavaş %%1: %.1f" % [_monitor.average_fps(), _monitor.low_fps()],
 		_monitor.spike_text(),
-		"GPU %.1f ms | çizim çağrısı: %d" % [
-			RenderingServer.viewport_get_measured_render_time_gpu(rid),
+		"Darbe anında >40 ms: %d (sürenin %%%.0f'i darbe anı)" % [
+			_impact_spikes, 100.0 * _impact_time / maxf(_monitor.elapsed, 0.001),
+		],
+		"GPU ortalama %.1f ms (en yüksek %.1f) | çizim çağrısı: %d" % [
+			_gpu_total / maxi(_gpu_frames, 1), _gpu_worst,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		],
 		"Bellek: %s" % DeviceInfo.memory_text(),

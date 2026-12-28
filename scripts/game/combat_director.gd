@@ -1,7 +1,7 @@
 extends Node3D
 ## Savuruşların kime değdiğini hesaplar; hasar yazısı, kıvılcım ve sayaçlar.
 
-const Kit := preload("res://scripts/world/dungeon_kit.gd")
+const Fx := preload("res://scripts/game/combat_fx.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 
 var player: CharacterBody3D
@@ -17,12 +17,19 @@ var parried := 0
 var dodged := 0
 
 var _rng := RandomNumberGenerator.new()
-var _dot: Texture2D = Kit._soft_dot(32)
+var fx := Fx.new()
+## Son darbenin zamanı: takılmalar vuruş anına mı denk geliyor, raporda görülür.
+var last_impact_msec := -100000
 
 
 func _init() -> void:
 	# Savaşçılar güncellendikten sonra çalışır.
 	process_physics_priority = 10
+
+
+func _ready() -> void:
+	add_child(fx)
+	fx.warm_up(player.global_position + Vector3(0, 1.0, 0))
 
 
 func summary() -> String:
@@ -46,6 +53,7 @@ func _resolve(attacker: CharacterBody3D, victim: CharacterBody3D) -> void:
 	if not Rules.in_arc(from, attacker.facing(), to, data["range"], data["arc"], victim.body_radius):
 		return
 	attacker.struck_swing = fighter.swing
+	last_impact_msec = Time.get_ticks_msec()
 	var roll := Rules.damage(data["damage"], _rng.randf() if attacker == player else 1.0,
 		_rng.randf(), fighter.move == "counter")
 	var front := Rules.in_arc(to, victim.facing(), from, 99.0, 160.0, attacker.body_radius)
@@ -57,75 +65,31 @@ func _resolve(attacker: CharacterBody3D, victim: CharacterBody3D) -> void:
 	match result:
 		"dodged":
 			dodged += 1
-			_popup(above, "KAÇINDIN", Color(0.6, 0.8, 1.0), 40)
+			fx.popup(above, "KAÇINDIN", Color(0.6, 0.8, 1.0), 40)
 		"parried":
 			parried += 1
 			fighter.stagger(1.3)
-			_popup(to + Vector3(0, 0.9, 0), "KARŞI SAVUNMA", Color(1.0, 0.85, 0.3), 48)
-			_sparks(from.lerp(to, 0.5) + Vector3(0, 1.3, 0), Color(1.0, 0.8, 0.3), 24)
+			fx.popup(to + Vector3(0, 0.9, 0), "KARŞI SAVUNMA", Color(1.0, 0.85, 0.3), 48)
+			fx.sparks(from.lerp(to, 0.5) + Vector3(0, 1.3, 0), Color(1.0, 0.8, 0.3))
 			camera.shake(0.12)
 		"blocked":
 			blocked += 1
-			_popup(above, "BLOK", Color(0.8, 0.8, 0.85), 40)
-			_sparks(from.lerp(to, 0.6) + Vector3(0, 1.2, 0), Color(1.0, 0.7, 0.3), 14)
+			fx.popup(above, "BLOK", Color(0.8, 0.8, 0.85), 40)
+			fx.sparks(from.lerp(to, 0.6) + Vector3(0, 1.2, 0), Color(1.0, 0.7, 0.3))
 			camera.shake(0.06)
 		"hit", "dead":
 			if attacker == player:
 				hits += 1
 				crits += int(roll["crit"])
 				var color := Color(1.0, 0.75, 0.2) if roll["crit"] else Color.WHITE
-				_popup(above, "%d%s" % [int(roll["amount"]), "!" if roll["crit"] else ""], color, 84 if roll["crit"] else 60)
-				_sparks(to + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2), 16)
+				fx.popup(above, "%d%s" % [int(roll["amount"]), "!" if roll["crit"] else ""], color, 84 if roll["crit"] else 60)
+				fx.sparks(to + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2))
 			else:
 				taken += 1
-				_popup(above, "-%d" % int(roll["amount"]), Color(1.0, 0.3, 0.25), 60)
-				_sparks(to + Vector3(0, 1.2, 0), Color(0.7, 0.05, 0.03), 16)
+				fx.popup(above, "-%d" % int(roll["amount"]), Color(1.0, 0.3, 0.25), 60)
+				fx.sparks(to + Vector3(0, 1.2, 0), Color(0.7, 0.05, 0.03))
 			# Kısa duraklama darbeye ağırlık verir.
 			var pause := 0.09 if heavy else 0.05
 			attacker.freeze = pause
 			victim.freeze = pause
 			camera.shake(0.14 if heavy else 0.06)
-
-
-func _popup(at: Vector3, text: String, color: Color, size: int) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.modulate = color
-	label.font_size = size
-	label.outline_size = 14
-	label.pixel_size = 0.006
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.position = at + Vector3(_rng.randf_range(-0.2, 0.2), 0.2, 0)
-	add_child(label)
-	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", label.position.y + 0.8, 0.7)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.7).set_ease(Tween.EASE_IN)
-	tween.tween_callback(label.queue_free)
-
-
-func _sparks(at: Vector3, color: Color, amount: int) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
-	material.albedo_texture = _dot
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.11, 0.11)
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	quad.material = material
-	var burst := CPUParticles3D.new()
-	burst.mesh = quad
-	burst.one_shot = true
-	burst.explosiveness = 1.0
-	burst.amount = amount
-	burst.lifetime = 0.35
-	burst.direction = Vector3.UP
-	burst.spread = 80.0
-	burst.initial_velocity_min = 2.0
-	burst.initial_velocity_max = 5.0
-	burst.scale_amount_min = 0.4
-	burst.position = at
-	add_child(burst)
-	burst.emitting = true
-	get_tree().create_timer(0.8).timeout.connect(burst.queue_free)

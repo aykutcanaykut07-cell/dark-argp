@@ -13,6 +13,8 @@ var _ribbon := ImmediateMesh.new()
 var _previous := Transform3D.IDENTITY
 var _was_emitting := false
 var _delta := 0.0
+## Açılışta birkaç kare görünmez çizilir: ilk savuruşta takılmasın.
+var _warmup := 4
 
 
 func _ready() -> void:
@@ -50,6 +52,15 @@ func _rebuild() -> void:
 		_previous = now
 	_was_emitting = emitting
 	_ribbon.clear_surfaces()
+	if _warmup > 0 and sword:
+		_warmup -= 1
+		var grip := sword.global_transform
+		_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for height: float in [0.25, 0.84, 0.5]:
+			_ribbon.surface_set_color(Color(1, 1, 1, 0.01))
+			_ribbon.surface_add_vertex(grip * Vector3(0.05 if height == 0.5 else 0.0, height, 0))
+		_ribbon.surface_end()
+		return
 	if _points.size() < 2:
 		return
 	_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)

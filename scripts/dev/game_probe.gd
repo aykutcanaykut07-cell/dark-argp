@@ -113,6 +113,7 @@ func _run_combat() -> void:
 	if game.touch.sprint:
 		_tap_sprint()
 	await _face_off()
+	var effects: int = director.fx.get_child_count()
 
 	var full: float = dummy.fighter.health
 	_tap("light")
@@ -176,7 +177,9 @@ func _run_combat() -> void:
 	_check(dummy.fighter.state == &"dead", "hedef yikilabiliyor")
 	await _wait(230)
 	_check(dummy.fighter.state == &"free" and dummy.fighter.health == dummy.fighter.max_health, "hedef yeniden kalkiyor")
+	_check(director.fx.get_child_count() == effects, "efektler yeniden kullaniliyor")
 	print(director.summary())
+	print(game._report())
 
 
 func _tap_sprint() -> void:
