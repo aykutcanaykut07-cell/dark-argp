@@ -1,7 +1,7 @@
 # DEVAM: Dark ARPG proje durumu
 
-Son güncelleme: 27 Aralık 2026.
-Aşama 1 ve 2 kapandı. **Aşama 3 devam ediyor:** v0.2.19 A16'da Düşük profilde denendi (30,0 FPS, takılma yok); Orta profil ölçümü açık. Aşama 4 onaysız başlamaz.
+Son güncelleme: 28 Aralık 2026.
+Aşama 1 ve 2 kapandı. v0.2.19 A16'da Orta profilde 30,0 FPS (en yavaş %1 28,3). Aşama 3 raporlandı; **Aşama 4 onayı bekleniyor.** Aşama 4 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
@@ -33,12 +33,21 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Eşyalar: `assets/props/KAYNAK.md` (Quaternius, CC0)
 
 ## Aşama 3'te açık kalanlar
-- Görünüm ve ısınma için kullanıcı yorumu bekleniyor.
+- Kullanıcı görünümü "idare eder" buldu (Düşük profilde); Orta profil yorumu yok. Görsel hedefin altında.
+- Orta profilde 5 dakikadan uzun ısınma ve Yüksek profil ölçülmedi.
+- Plaka zırh yok: korucu deri kıyafetli.
 - Karakter: kullanıcı ücretsiz Quaternius korucusunu seçti (`assets/characters/ranger/KAYNAK.md`); gerçekçi model ileride konuşulabilir.
-- Takılmaların nedeni belli değil; v0.2.17 raporundaki dağılım bekleniyor.
+- Eski takılmanın nedeni belirlenemedi; v0.2.19 Orta oturumunda (140 sn) görülmedi.
 - Sütun arkasında kalan karakter görünmeyebilir.
 - Yağmur/kar yok (mekân kapalı zindan); açık alan yapılınca eklenecek.
 - Grafik testi sahnesi de yeni odayı kullanır; eski FPS değerleriyle birebir karşılaştırılamaz.
+
+## Aşama 4 görev listesi (onaydan sonra)
+- Kılıç modeli ve karakterin eline takılması
+- Hafif ve ağır saldırı, kombo; dokunmatik saldırı düğmeleri ve PC tuşları
+- Yuvarlanma, blok, karşı saldırı; zamanlama pencereleri
+- Vuruş algılama, hasar, kritik; tepki veren antrenman hedefi (düşman yapay zekâsı Aşama 5)
+- Her adımda A16'da FPS ölçümü
 
 ## Aşama 1'den açık kalanlar
 - Windows sürümü hiçbir bilgisayarda çalıştırılmadı.

@@ -201,11 +201,23 @@ Telefonda **henüz denenmedi**: karakter görünümü, ayak kayması, FPS.
 Kullanıcı: görünüm "idare eder", ayak kayması yok, ısınma ve takılma yok.
 Yeni karakterle Orta profil ölçülmedi.
 
+## Galaxy A16, v0.2.19, Orta profil (28.12.2026, kullanıcının raporu)
+30 FPS sınırı, 2340x1080, 3D ölçek 0,75.
+
+| Ölçü | Sonuç |
+|---|---|
+| Süre / kare | 140 sn / 4202 (istenen 5 dakikadan kısa) |
+| Ortalama FPS / en yavaş %1 | 30,0 / 28,3 |
+| 40 ms üstü kare / en uzun kare | 0 / 39 ms |
+| GPU / çizim çağrısı / bellek | 25,3 ms / 186 / 591 MB |
+
+Takılma bu oturumda görülmedi. v0.2.8 ve v0.2.15'teki en yavaş %1 = 19,7 değerinin
+nedeni belirlenemedi. Bu sürümde uzun süreli ısınma Orta profilde ölçülmedi.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.19 Orta profilde FPS ve takılma dağılımı | Ölçülmedi (Düşük profil ölçüldü) |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
