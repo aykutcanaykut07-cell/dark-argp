@@ -364,6 +364,8 @@ func _run_battle() -> void:
 	await _wait(20)
 	var hits: int = director.hits
 	others[0].fighter.health = 5.0
+	# Kritik vuruş ikinciyi de öldürüp sayacı rastgele bozmasın.
+	others[1].fighter.health = 200.0
 	_tap("heavy")
 	await _wait(100)
 	_check(director.hits == hits + 2, "tek savurus iki dusmana")
