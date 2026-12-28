@@ -519,7 +519,8 @@ func _test_skills() -> void:
 	_check(first.fighter.health < after, "yanma can eksiltir")
 
 	# Buz Yarığı uzağa gider ve yavaşlatır; arkadaki etkilenmez.
-	setup.call(Vector3(0, 0, -4.0), Vector3(0, 0, 2.5))
+	# Yetenek en yakına döner: öndeki arkadakinden yakın olmalı.
+	setup.call(Vector3(0, 0, -3.8), Vector3(0, 0, 4.6))
 	await _wait(20)
 	_tap("skill2")
 	await _wait(55)
