@@ -1,11 +1,13 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 28 Aralık 2026.
-Aşama 1 ve 2 kapandı. v0.2.19 A16'da Orta profilde 30,0 FPS (en yavaş %1 28,3). Aşama 3 raporlandı; **Aşama 4 onayı bekleniyor.** Aşama 4 onaysız başlamaz.
+Aşama 1, 2 ve 3 kapandı. **Aşama 4 onaylandı (28.12), kodlandı ve v0.2.24 olarak derlendi; A16'da henüz denenmedi.**
+Aşama 5 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.19 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.24 (APK + Windows ZIP + ekran görüntüleri)
+- A16'da ölçülen son sürüm: v0.2.19 (Orta: 30,0 FPS, en yavaş %1 28,3)
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
@@ -42,12 +44,24 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Yağmur/kar yok (mekân kapalı zindan); açık alan yapılınca eklenecek.
 - Grafik testi sahnesi de yeni odayı kullanır; eski FPS değerleriyle birebir karşılaştırılamaz.
 
-## Aşama 4 görev listesi (onaydan sonra)
-- Kılıç modeli ve karakterin eline takılması
-- Hafif ve ağır saldırı, kombo; dokunmatik saldırı düğmeleri ve PC tuşları
-- Yuvarlanma, blok, karşı saldırı; zamanlama pencereleri
-- Vuruş algılama, hasar, kritik; tepki veren antrenman hedefi (düşman yapay zekâsı Aşama 5)
-- Her adımda A16'da FPS ölçümü
+## Aşama 4'te yapılanlar (v0.2.24)
+- Kurallar: `scripts/combat/` (sayılar `combat_rules.gd`, durum makinesi `fighter.gd`, animasyon `combat_animator.gd`)
+- Kılıç (`assets/weapons/KAYNAK.md`, CC0), savuruş izi, kıvılcım, hasar yazısı, vuruş duraklaması, kamera sarsıntısı
+- 3 vuruşlu hafif kombo, ağır saldırı, yuvarlanma, blok, karşı savunma + karşı saldırı, kritik, dayanıklılık, yenilme ve yeniden doğuş
+- Antrenman hedefi (`scripts/game/dummy.gd`): yerinde durur, belli aralıkla vurur. Yapay zekâ değildir.
+- Dokunmatik: Saldır (basılı tutulunca kombo), Ağır, Yuvarlan, Blok, Koş. PC: sol/sağ tık, J/K, Boşluk, Q
+- CI: 56 birim kontrolü; dokunma olaylarıyla savaş denetimi; savaş ekran görüntüleri
+
+## Aşama 4'te açık kalanlar
+- A16'da FPS, düğme yerleşimi ve savaş hissi denenmedi (istenen ara ölçümler yapılamadı; tek sürümde teslim edildi).
+- Ses yok.
+- Elementel hasar ve durum etkileri Aşama 6'ya bırakıldı; boss Aşama 8'de.
+- Kalkan yok (kılıçla blok).
+- Fare/klavye ile saldırı ve düğmeyi basılı tutma otomatik denetimde yok.
+- Kaçınmanın hasar engellemesi yalnız birim testinde denendi, sahne içinde değil.
+
+## Aşama 5 (onaydan sonra)
+- Düşman yapay zekâsı
 
 ## Aşama 1'den açık kalanlar
 - Windows sürümü hiçbir bilgisayarda çalıştırılmadı.

@@ -214,10 +214,26 @@ Yeni karakterle Orta profil ölçülmedi.
 Takılma bu oturumda görülmedi. v0.2.8 ve v0.2.15'teki en yavaş %1 = 19,7 değerinin
 nedeni belirlenemedi. Bu sürümde uzun süreli ısınma Orta profilde ölçülmedi.
 
+## Aşama 4, v0.2.24 (28.12.2026, GitHub Actions)
+
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 56 geçti |
+| Sahne denetimi (dokunma olayları) | Hafif saldırı, 3'lü kombo, ağır saldırı, yuvarlanma (4,37 m), blok, karşı savunma, karşı saldırı kritiği, yenilme/yeniden doğuş, hedefin yıkılıp kalkması geçti |
+| Ekran görüntüsü (yazılım çizici; FPS anlamsız) | Kılıç, iz, hasar yazısı, uyarı, düğmeler görüldü |
+| APK | 45,2 MB; CI ekran görüntüleri pakette yok |
+
+Geliştirme sırasında bulunup giderilenler: yanlış yazılmış bir dayanıklılık testi; hedefin
+bekleme animasyonu adı yüzünden betik hatası; turuncu görünen kılıç; kare kıvılcımlar;
+can çubuğuyla çakışan yazı; kopuk savuruş izi.
+
+Telefonda ve Windows'ta **denenmedi**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
+| A16: Aşama 4 savaşı (FPS, dokunma, his) | Telefonda henüz denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
