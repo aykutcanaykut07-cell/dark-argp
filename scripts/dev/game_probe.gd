@@ -169,6 +169,13 @@ func _run_combat() -> void:
 	await _wait(220)
 	_check(player.fighter.state == &"free" and player.fighter.health == 100.0, "yeniden dogus")
 	_check(player.position.distance_to(player.spawn) < 0.5 and player.gait_name == "Idle", "baslangic noktasinda bekliyor")
+	await _face_off()
+	dummy.fighter.health = 5.0
+	_tap("light")
+	await _wait(30)
+	_check(dummy.fighter.state == &"dead", "hedef yikilabiliyor")
+	await _wait(230)
+	_check(dummy.fighter.state == &"free" and dummy.fighter.health == dummy.fighter.max_health, "hedef yeniden kalkiyor")
 	print(director.summary())
 
 

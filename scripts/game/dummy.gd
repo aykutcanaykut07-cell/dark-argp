@@ -27,6 +27,7 @@ var _animator := Animator.new()
 var _trail: MeshInstance3D
 var _warning: Label3D
 var _cooldown := 1.2
+var _collider: CollisionShape3D
 
 
 func _ready() -> void:
@@ -37,6 +38,7 @@ func _ready() -> void:
 	collider.shape = shape
 	collider.position.y = 0.9
 	add_child(collider)
+	_collider = collider
 
 	_visual = Node3D.new()
 	add_child(_visual)
@@ -101,7 +103,10 @@ func _physics_process(delta: float) -> void:
 		var may_turn: bool = fighter.state == &"free" or (fighter.winding_up() and fighter.time < 0.35)
 		if near < NOTICE_RANGE and may_turn:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to.x, to.z), 1.0 - exp(-8.0 * delta))
-	if fighter.state == &"free" and near < ATTACK_RANGE and not passive:
+	# Yıkılan hedef yolu kapatmaz; yenilen oyuncuya vurulmaz.
+	_collider.disabled = fighter.state == &"dead"
+	var target_alive: bool = target != null and target.fighter.state != &"dead"
+	if fighter.state == &"free" and near < ATTACK_RANGE and target_alive and not passive:
 		_cooldown -= delta
 		if _cooldown <= 0.0:
 			_cooldown = ATTACK_PAUSE

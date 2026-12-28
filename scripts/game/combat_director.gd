@@ -1,6 +1,7 @@
 extends Node3D
 ## Savuruşların kime değdiğini hesaplar; hasar yazısı, kıvılcım ve sayaçlar.
 
+const Kit := preload("res://scripts/world/dungeon_kit.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 
 var player: CharacterBody3D
@@ -16,6 +17,7 @@ var parried := 0
 var dodged := 0
 
 var _rng := RandomNumberGenerator.new()
+var _dot: Texture2D = Kit._soft_dot(32)
 
 
 func _init() -> void:
@@ -59,7 +61,7 @@ func _resolve(attacker: CharacterBody3D, victim: CharacterBody3D) -> void:
 		"parried":
 			parried += 1
 			fighter.stagger(1.3)
-			_popup(above, "KARŞI SAVUNMA", Color(1.0, 0.85, 0.3), 48)
+			_popup(to + Vector3(0, 0.9, 0), "KARŞI SAVUNMA", Color(1.0, 0.85, 0.3), 48)
 			_sparks(from.lerp(to, 0.5) + Vector3(0, 1.3, 0), Color(1.0, 0.8, 0.3), 24)
 			camera.shake(0.12)
 		"blocked":
@@ -106,8 +108,10 @@ func _sparks(at: Vector3, color: Color, amount: int) -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = color
+	material.albedo_texture = _dot
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.05, 0.05)
+	quad.size = Vector2(0.11, 0.11)
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	quad.material = material
 	var burst := CPUParticles3D.new()
