@@ -2,7 +2,7 @@
 
 Son güncelleme: 28 Aralık 2026, gece.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
-**Aşama 5: v0.2.31 A16'da denendi (30,0 FPS, %1 25,8). Kullanıcı isteğiyle anında blok ve vur-kaç düzeltildi (v0.2.33); denemesi ve onayı bekleniyor.**
+**Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33). Aşama 6 planı sunuldu, onay bekleniyor.**
 Aşama 6 onaysız başlamaz.
 
 ## Depo ve sürüm
@@ -11,8 +11,10 @@ Aşama 6 onaysız başlamaz.
 - A16'da ölçülen son sürüm: v0.2.31 (Orta, dalga savaşı: 30,0 FPS, en yavaş %1 25,8, GPU 28,5 ms)
 
 ## Sıradaki işlem
-1. Kullanıcı v0.2.33'te vur-kaç ve blok hissini dener.
-2. Onay gelirse Aşama 6 (sınıflar ve yetenekler).
+Aşama 6 onayı gelirse, sırayla:
+1. Savaşçı yetenekleri, element hasarı ve durum etkileri
+2. Büyücü ve Okçu (yay animasyonu bulunabilirliği önce denetlenecek)
+3. Seviye, Güç/Çeviklik/Zeka, pasif ağaç, kayıt
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
