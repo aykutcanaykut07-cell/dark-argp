@@ -26,7 +26,7 @@ render_mode unshaded, blend_add, depth_draw_never;
 uniform vec4 tint : source_color;
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	ALBEDO = tint.rgb * (rim * 1.5 + 0.14) * (0.85 + 0.15 * sin(TIME * 14.0));
+	ALBEDO = tint.rgb * (rim * 0.9 + 0.035) * (0.85 + 0.15 * sin(TIME * 14.0));
 }
 """
 		var material := ShaderMaterial.new()
@@ -54,9 +54,9 @@ static func _dot() -> QuadMesh:
 
 func setup(model: Node) -> void:
 	_meshes = model.find_children("*", "MeshInstance3D", true, false)
-	_particles["burn"] = _emitter("burn", 14, 0.6, Vector3.UP, 0.6, 1.6, Vector3(0, 1.5, 0), 0.24)
-	_particles["chill"] = _emitter("chill", 10, 0.9, Vector3.UP, 0.1, 0.4, Vector3(0, -0.5, 0), 0.12)
-	_particles["shock"] = _emitter("shock", 12, 0.22, Vector3.UP, 1.0, 2.6, Vector3.ZERO, 0.11)
+	_particles["burn"] = _emitter("burn", 10, 0.6, Vector3.UP, 0.6, 1.6, Vector3(0, 1.5, 0), 0.12)
+	_particles["chill"] = _emitter("chill", 8, 0.9, Vector3.UP, 0.1, 0.4, Vector3(0, -0.5, 0), 0.08)
+	_particles["shock"] = _emitter("shock", 9, 0.22, Vector3.UP, 1.0, 2.6, Vector3.ZERO, 0.07)
 
 
 func _emitter(id: String, amount: int, life: float, direction: Vector3, slow: float, fast: float,
@@ -76,7 +76,7 @@ func _emitter(id: String, amount: int, life: float, direction: Vector3, slow: fl
 	particles.gravity = gravity
 	particles.scale_amount_min = size * 0.6
 	particles.scale_amount_max = size * 1.4
-	particles.color = TINTS[id]
+	particles.color = Color(TINTS[id], 0.6)
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	particles.position.y = 1.0
 	add_child(particles)

@@ -30,7 +30,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_build_ring()
-	_flames = _burst(48, 0.55, [Color(1.0, 0.9, 0.5), Color(1.0, 0.42, 0.05), Color(0.5, 0.04, 0.0, 0.0)], 0.34)
+	_flames = _burst(40, 0.55, [Color(1.0, 0.7, 0.25, 0.55), Color(0.95, 0.3, 0.03, 0.45), Color(0.4, 0.02, 0.0, 0.0)], 0.2)
 	_flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	_flames.emission_ring_axis = Vector3.UP
 	_flames.emission_ring_radius = 2.4
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_flames.initial_velocity_min = 0.8
 	_flames.initial_velocity_max = 2.8
 	_flames.gravity = Vector3(0, 1.5, 0)
-	_mist = _burst(36, 0.9, [Color(0.6, 0.85, 1.0, 0.45), Color(0.35, 0.6, 1.0, 0.25), Color(0.2, 0.3, 0.8, 0.0)], 0.7)
+	_mist = _burst(30, 0.9, [Color(0.6, 0.85, 1.0, 0.18), Color(0.35, 0.6, 1.0, 0.12), Color(0.2, 0.3, 0.8, 0.0)], 0.55)
 	_mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_mist.emission_box_extents = Vector3(0.9, 0.15, 2.3)
 	_mist.direction = Vector3.UP
@@ -118,7 +118,7 @@ void fragment() {
 	float ring = smoothstep(0.26, 0.0, abs(r + wave - edge));
 	float inner = smoothstep(edge, 0.0, r) * 0.25;
 	float fade = 1.0 - progress * progress;
-	ALBEDO = mix(vec3(0.9, 0.12, 0.0), vec3(1.0, 0.75, 0.3), ring * ring) * 2.0;
+	ALBEDO = mix(vec3(0.85, 0.1, 0.0), vec3(1.0, 0.65, 0.2), ring * ring) * 1.4;
 	ALPHA = clamp(ring + inner, 0.0, 1.0) * fade;
 }
 """
@@ -179,7 +179,7 @@ func ember(at: Vector3) -> void:
 	_ring_time = 0.0
 	_flames.position = at + Vector3(0, 0.2, 0)
 	_flames.restart()
-	_light(at, Color(1.0, 0.48, 0.12), 3.5, 0.55)
+	_light(at, Color(1.0, 0.48, 0.12), 1.8, 0.55)
 
 
 ## Buz Yarığı: baktığı yöne doğru sırayla fışkıran dikenler.
@@ -198,15 +198,15 @@ func frost(at: Vector3, yaw: float) -> void:
 	_mist.position = at + forward * 2.8 + Vector3(0, 0.25, 0)
 	_mist.rotation.y = yaw
 	_mist.restart()
-	_light(at + forward * 2.5, Color(0.4, 0.7, 1.0), 2.5, 0.6)
+	_light(at + forward * 2.5, Color(0.4, 0.7, 1.0), 1.6, 0.6)
 
 
 ## Şimşek: atılma boyunca her karede çağrılır; iz oyuncunun ardından uzar.
 func bolt(from: Vector3, to: Vector3) -> void:
 	if _bolt_left <= 0.0:
 		_points = [from]
-		_light(from, Color(0.65, 0.6, 1.0), 3.0, 0.5)
-	if _points.is_empty() or _points[-1].distance_to(to) > 0.45:
+		_light(from, Color(0.65, 0.6, 1.0), 2.0, 0.5)
+	if _points.is_empty() or _points[-1].distance_to(to) > 0.35:
 		_points.append(to)
 	_flash.position = to + Vector3(0, 1.4, 0)
 	_bolt_left = BOLT_LINGER
@@ -220,11 +220,11 @@ func _draw_bolt() -> void:
 	for strand in 3:
 		var path: Array[Vector3] = []
 		for i in _points.size():
-			var shake := 0.0 if i == 0 else 0.22 + 0.1 * strand
+			var shake := 0.0 if i == 0 else 0.09 + 0.07 * strand
 			path.append(_points[i] + Vector3(_rng.randf_range(-shake, shake), 0.9 + _rng.randf_range(-shake, shake),
 				_rng.randf_range(-shake, shake)))
-		_ribbon(path, 0.16, Color(0.45, 0.35, 1.0, 0.55 * fade))
-		_ribbon(path, 0.04, Color(0.92, 0.92, 1.0, fade))
+		_ribbon(path, 0.08, Color(0.45, 0.35, 1.0, 0.4 * fade))
+		_ribbon(path, 0.022, Color(0.92, 0.92, 1.0, fade))
 
 
 func _ribbon(path: Array[Vector3], width: float, color: Color) -> void:

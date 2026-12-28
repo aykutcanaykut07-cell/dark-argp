@@ -608,7 +608,7 @@ func _take_battle_shots() -> void:
 	# Yetenek efektleri.
 	encounter.start_wave(0, true)
 	var targets: Array = encounter.current()
-	for shot in [["skill1", "yetenek-ates.png", 14], ["skill2", "yetenek-buz.png", 36], ["skill3", "yetenek-simsek.png", 17]]:
+	for shot in [["skill1", "yetenek-ates.png", 14], ["skill2", "yetenek-buz.png", 36], ["skill3", "yetenek-simsek.png", 27]]:
 		_place_player(Vector3(0, 0, 2.0))
 		for i in targets.size():
 			var enemy: CharacterBody3D = targets[i]
