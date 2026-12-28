@@ -35,7 +35,7 @@ func _draw() -> void:
 		_text(Vector2(0, screen.y * 0.45), screen.x, "YENİLDİN", 72, Color(0.85, 0.15, 0.1))
 	else:
 		if encounter and encounter.message != "":
-			_text(Vector2(0, screen.y * 0.3), screen.x, encounter.message, 56, Color(0.95, 0.8, 0.45))
+			_text(Vector2(0, screen.y * 0.235), screen.x, encounter.message, 56, Color(0.95, 0.8, 0.45))
 		if fighter.counter_left > 0.0:
 			_text(Vector2(left, 122.0), WIDTH, "Saldır: karşı saldırı!", 30, Color(1.0, 0.85, 0.3))
 
@@ -69,7 +69,9 @@ func _size_of(target: CharacterBody3D) -> float:
 func _draw_arrow(screen: Vector2, toward: Vector2) -> void:
 	var center := screen / 2.0
 	var direction := (toward - center).normalized()
-	var reach := minf((center.x - 34.0) / maxf(absf(direction.x), 0.001), (center.y - 34.0) / maxf(absf(direction.y), 0.001))
+	# Üstte can çubuklarının altında kalır.
+	var edge := center.y - (115.0 if direction.y < 0.0 else 34.0)
+	var reach := minf((center.x - 34.0) / maxf(absf(direction.x), 0.001), edge / maxf(absf(direction.y), 0.001))
 	var tip := center + direction * reach
 	var side := direction.orthogonal() * 13.0
 	draw_colored_polygon(PackedVector2Array([tip, tip - direction * 26.0 + side, tip - direction * 26.0 - side]),

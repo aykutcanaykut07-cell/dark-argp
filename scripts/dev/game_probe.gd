@@ -459,12 +459,14 @@ func _take_battle_shots() -> void:
 	_park(line)
 	encounter.enemies[3].activate(Vector3.ZERO, false)
 	line.append(encounter.enemies[3])
-	_place_player(Vector3(0, 0, 4.0))
+	_place_player(Vector3(0, 0, 0))
 	for i in line.size():
 		var enemy: CharacterBody3D = line[i]
 		enemy.passive = true
 		enemy.velocity = Vector3.ZERO
-		enemy.position = Vector3(-2.7 + i * 1.8, 0, 0.5).rotated(Vector3.UP, game.camera.yaw)
+		# Oyuncunun iki yanında, ekranda yan yana.
+		var side: float = [-4.0, -2.0, 2.0, 4.0][i]
+		enemy.position = Vector3(side, 0, 0).rotated(Vector3.UP, game.camera.yaw)
 		enemy._visual.rotation.y = game.camera.yaw
 	game.camera.distance = 8.0
 	game.camera.snap()
@@ -492,7 +494,7 @@ func _take_battle_shots() -> void:
 	var cultist := _foe("cultist")
 	_park([cultist])
 	_place_player(Vector3(0, 0, 3.0))
-	cultist.position = Vector3(0, 0, -3.5)
+	cultist.position = game.player.position + Vector3(5.0, 0, -0.8).rotated(Vector3.UP, game.camera.yaw)
 	await _wait_until(func() -> bool: return not game.director.projectiles.active_shots().is_empty(), 300)
 	await _wait(18)
 	await _save("savas-ates-topu.png")
@@ -502,7 +504,7 @@ func _take_battle_shots() -> void:
 	_park([brute])
 	brute.passive = true
 	_place_player(Vector3(0, 0, 2.0))
-	brute.position = Vector3(0, 0, -0.4)
+	brute.position = game.player.position + Vector3(2.2, 0, 0).rotated(Vector3.UP, game.camera.yaw)
 	game.camera.distance = 7.0
 	game.camera.snap()
 	await _wait(30)

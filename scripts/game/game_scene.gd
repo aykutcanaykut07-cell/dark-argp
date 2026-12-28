@@ -140,7 +140,9 @@ func _build_ui() -> void:
 	_button(row, "Menü", _to_menu)
 	var copy := _button(row, "Raporu kopyala", Callable())
 	copy.pressed.connect(_copy_report.bind(copy))
-	_button(row, "GPU ölç", _start_breakdown)
+	# Sağ üstte: ortadaki can çubuklarıyla çakışmaz.
+	var measure := _button(layer, "GPU ölç", _start_breakdown)
+	measure.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
