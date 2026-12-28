@@ -110,6 +110,8 @@ func _build_ui() -> void:
 		or OS.get_cmdline_user_args().has("--shot-battle")
 	touch.zoom_requested.connect(camera.zoom)
 	touch.action_pressed.connect(_on_action)
+	touch.fighter = player.fighter
+	touch.skills = player.skills()
 	layer.add_child(touch)
 	var hud := Hud.new()
 	hud.fighter = player.fighter
@@ -173,6 +175,8 @@ func _keyboard() -> Vector2:
 func _on_action(kind: String) -> void:
 	if kind == "dodge":
 		player.dodge()
+	elif kind.begins_with("skill"):
+		player.skill(int(kind.trim_prefix("skill")) - 1)
 	else:
 		player.attack(kind)
 
@@ -198,6 +202,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				player.attack("light")
 			KEY_K:
 				player.attack("heavy")
+			KEY_1, KEY_2, KEY_3:
+				player.skill(event.physical_keycode - KEY_1)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			player.attack("light", _ground_point(event.position))

@@ -62,6 +62,17 @@ func _draw_enemies(screen: Vector2) -> void:
 		var width := 140.0 * _size_of(target)
 		_bar(at - Vector2(width / 2.0, 0.0), width, 10.0, target.fighter.health / target.fighter.max_health,
 			Color(0.8, 0.45, 0.15))
+		_draw_statuses(at + Vector2(width / 2.0 + 6.0, 0.0), target.fighter)
+
+
+## Can çubuğunun yanında etki kareleri: yanma, buz, çarpılma.
+func _draw_statuses(at: Vector2, foe: RefCounted) -> void:
+	var x := at.x
+	for entry: Array in [[foe.burn_left, Color(1.0, 0.45, 0.08)], [foe.chill_left, Color(0.4, 0.8, 1.0)], [foe.shock_left, Color(0.75, 0.6, 1.0)]]:
+		if entry[0] > 0.0:
+			draw_rect(Rect2(x, at.y - 2.0, 14.0, 14.0), entry[1])
+			draw_rect(Rect2(x, at.y - 2.0, 14.0, 14.0), Color.BLACK, false, 2.0)
+			x += 18.0
 
 
 func _size_of(target: CharacterBody3D) -> float:

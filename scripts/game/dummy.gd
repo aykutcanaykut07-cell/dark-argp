@@ -5,6 +5,7 @@ extends CharacterBody3D
 const Fighter := preload("res://scripts/combat/fighter.gd")
 const Animator := preload("res://scripts/combat/combat_animator.gd")
 const Weapon := preload("res://scripts/game/weapon.gd")
+const StatusFx := preload("res://scripts/game/status_fx.gd")
 const Trail := preload("res://scripts/game/sword_trail.gd")
 const MODEL := preload("res://assets/characters/mannequin/AnimationLibrary_Godot_Standard.gltf")
 const ATTACK_PAUSE := 2.6
@@ -25,6 +26,7 @@ var passive := false
 var _visual: Node3D
 var _animation: AnimationPlayer
 var _animator := Animator.new()
+var _status := StatusFx.new()
 var _trail: MeshInstance3D
 var _warning: Label3D
 var _cooldown := 1.2
@@ -58,6 +60,8 @@ func _ready() -> void:
 	_trail.sword = sword
 	add_child(_trail)
 	_animation = model.find_children("*", "AnimationPlayer", true, false)[0]
+	add_child(_status)
+	_status.setup(model)
 	_idle()
 
 	_warning = _label(2.45, 110, Color(1.0, 0.25, 0.15))
@@ -87,7 +91,11 @@ func alive() -> bool:
 
 ## Kendi saldırısını hafif vuruşla yarıda kesmez: karşılıklı okuma gerekir.
 func resists(move: String) -> bool:
-	return fighter.state == &"attack" and not move in ["heavy", "counter", "light3"]
+	return fighter.state == &"attack" and not move in ["heavy", "counter", "light3", "ember", "frost", "bolt"]
+
+
+func element_factor(_element: String) -> float:
+	return 1.0
 
 
 ## Godot içe aktarırken "_Loop" ekini atabilir.
@@ -129,4 +137,7 @@ func _physics_process(delta: float) -> void:
 		if _animation.current_animation != _idle_clip():
 			_idle()
 	_trail.emitting = fighter.hit_active()
+	_status.show_statuses(fighter)
+	if fighter.state == &"attack":
+		_animation.speed_scale *= fighter.speed_factor()
 	_warning.visible = fighter.winding_up()

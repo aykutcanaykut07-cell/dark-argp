@@ -5,6 +5,10 @@ const Fx := preload("res://scripts/game/combat_fx.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 const Kit := preload("res://scripts/world/dungeon_kit.gd")
 const Projectiles := preload("res://scripts/game/projectiles.gd")
+const Skills := preload("res://scripts/combat/skills.gd")
+const SkillFx := preload("res://scripts/game/skill_fx.gd")
+## Hasar yazısının türe göre rengi.
+const ELEMENT_COLORS := {"fire": Color(1.0, 0.55, 0.15), "ice": Color(0.55, 0.85, 1.0), "lightning": Color(0.8, 0.7, 1.0)}
 
 var player: CharacterBody3D
 ## Antrenman hedefi veya dalga düşmanları.
@@ -19,13 +23,17 @@ var taken := 0
 var blocked := 0
 var parried := 0
 var dodged := 0
+var skills_used := 0
 
 var fx := Fx.new()
 var projectiles := Projectiles.new()
+var skill_fx := SkillFx.new()
 ## Son darbenin zamanı: takılmalar vuruş anına mı denk geliyor, raporda görülür.
 var last_impact_msec := -100000
 
 var _rng := RandomNumberGenerator.new()
+var _cast_swing := -1
+var _last_position := Vector3.ZERO
 
 
 func _init() -> void:
@@ -38,21 +46,60 @@ func _ready() -> void:
 	projectiles.obstacles = Kit.obstacles(false)
 	add_child(projectiles)
 	fx.warm_up(player.global_position + Vector3(0, 1.0, 0))
+	add_child(skill_fx)
+	skill_fx.warm_up(player.global_position)
 
 
 func summary() -> String:
-	return "Savaş: vurduğun %d (kritik %d) | öldürdüğün %d | yediğin %d | blok %d | karşı savunma %d | kaçınma %d" % [
-		hits, crits, kills, taken, blocked, parried, dodged,
+	return "Savaş: vurduğun %d (kritik %d) | öldürdüğün %d | yediğin %d | blok %d | karşı savunma %d | kaçınma %d | yetenek %d" % [
+		hits, crits, kills, taken, blocked, parried, dodged, skills_used,
 	]
 
 
 func _physics_process(delta: float) -> void:
+	_cast_effects()
+	_show_burns()
 	_resolve_player()
 	for target in targets:
 		if target.alive():
 			_resolve_enemy(target)
 	for shot: Dictionary in projectiles.advance(delta, player, targets):
 		_resolve_shot(shot)
+
+
+## Yeteneğin görüntüsü vuruş anında başlar.
+func _cast_effects() -> void:
+	var fighter: RefCounted = player.fighter
+	var at := player.global_position
+	if fighter.state == &"attack" and Skills.DATA.has(fighter.move):
+		var data: Dictionary = Rules.MOVES[fighter.move]
+		if fighter.time >= data["hit_start"]:
+			if fighter.swing != _cast_swing:
+				_cast_swing = fighter.swing
+				_last_position = at
+				skills_used += 1
+				match fighter.move:
+					"ember":
+						skill_fx.ember(at)
+						camera.shake(0.1)
+					"frost":
+						skill_fx.frost(at, player.facing())
+						camera.shake(0.12)
+			if fighter.move == "bolt" and fighter.time <= data["hit_end"]:
+				skill_fx.bolt(_last_position, at)
+	_last_position = at
+
+
+## Yanma hasarı yazıyla gösterilir; yanarak ölen de sayılır.
+func _show_burns() -> void:
+	for target in targets:
+		var burned: float = target.fighter.burn_damage
+		if burned <= 0.0:
+			continue
+		target.fighter.burn_damage = 0.0
+		fx.popup(target.global_position + Vector3(0, 1.5, 0), "%d" % int(burned), ELEMENT_COLORS["fire"], 40)
+		if target.fighter.state == &"dead":
+			kills += 1
 
 
 ## Oyuncunun bir savuruşu yayındaki herkese bir kez vurur.
@@ -114,7 +161,7 @@ func _strike(attacker: CharacterBody3D, victim: CharacterBody3D, move: String, f
 		attacker.fighter.stagger(1.3)
 	if result == "hit" or result == "dead":
 		# Kısa duraklama darbeye ağırlık verir.
-		var heavy := move in ["heavy", "counter", "light3", "smash"]
+		var heavy := move in ["heavy", "counter", "light3", "smash"] or Skills.DATA.has(move)
 		var pause := 0.09 if heavy else 0.05
 		attacker.freeze = pause
 		victim.freeze = pause
@@ -124,6 +171,9 @@ func _strike(attacker: CharacterBody3D, victim: CharacterBody3D, move: String, f
 func _apply(victim: CharacterBody3D, base: float, from: Vector3, move: String, by_player: bool,
 		interrupts: bool, blockable: bool) -> String:
 	last_impact_msec = Time.get_ticks_msec()
+	var element: String = Rules.MOVES[move].get("element", "")
+	if element != "":
+		base *= victim.element_factor(element)
 	var roll := Rules.damage(base, _rng.randf() if by_player else 1.0, _rng.randf(), move == "counter")
 	var to := victim.global_position
 	var front := Rules.in_arc(to, victim.facing(), from, 99.0, 160.0, 0.4)
@@ -154,6 +204,10 @@ func _apply(victim: CharacterBody3D, base: float, from: Vector3, move: String, b
 				crits += int(roll["crit"])
 				kills += int(result == "dead")
 				var color := Color(1.0, 0.75, 0.2) if roll["crit"] else Color.WHITE
+				if element != "":
+					color = ELEMENT_COLORS[element]
 				fx.popup(above, "%d%s" % [int(roll["amount"]), "!" if roll["crit"] else ""], color, 84 if roll["crit"] else 60)
-				fx.sparks(to + Vector3(0, 1.2, 0), Color(1.0, 0.55, 0.2))
+				fx.sparks(to + Vector3(0, 1.2, 0), ELEMENT_COLORS.get(element, Color(1.0, 0.55, 0.2)))
+				if result == "hit":
+					victim.fighter.apply_status(Rules.MOVES[move].get("status", ""))
 	return result

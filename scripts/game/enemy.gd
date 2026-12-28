@@ -9,6 +9,7 @@ const Fighter := preload("res://scripts/combat/fighter.gd")
 const Animator := preload("res://scripts/combat/combat_animator.gd")
 const Weapon := preload("res://scripts/game/weapon.gd")
 const MODEL := preload("res://assets/characters/ashen/ashen.gltf")
+const StatusFx := preload("res://scripts/game/status_fx.gd")
 const CHARACTER_LAYER := 2
 ## Çarpışma katmanları: 1 oda, 2 oyuncu, 3 düşman.
 const LAYER := 4
@@ -37,6 +38,7 @@ var _animation: AnimationPlayer
 var _animator := Animator.new()
 var _collider: CollisionShape3D
 var _warning: Label3D
+var _status := StatusFx.new()
 var _home := Vector3.ZERO
 var _patrol := Vector3.ZERO
 var _patrol_wait := 1.0
@@ -83,6 +85,9 @@ func _ready() -> void:
 		if axe:
 			_mark_layer(axe)
 	_animation = model.find_children("*", "AnimationPlayer", true, false)[0]
+	add_child(_status)
+	_status.setup(model)
+	_status.scale = Vector3.ONE * float(data["scale"])
 
 	_warning = Label3D.new()
 	_warning.position.y = 1.9 * float(data["scale"]) + 0.25
@@ -153,6 +158,7 @@ func activate(at: Vector3, start_aware: bool) -> void:
 		var to := target.position - at
 		_visual.rotation.y = atan2(to.x, to.z) if start_aware else _rng.randf() * TAU
 	_play_loop(data["idle"], 1.0)
+	_status.show_statuses(fighter)
 
 
 func deactivate() -> void:
@@ -169,6 +175,16 @@ func alive() -> bool:
 
 func facing() -> float:
 	return _visual.rotation.y
+
+
+## Denetim için: üstünde etki görüntüsü olan parçalar.
+func _meshes_overlay() -> Array:
+	return _visual.find_children("*", "MeshInstance3D", true, false).filter(
+		func(mesh: Node) -> bool: return mesh.material_overlay != null)
+
+
+func element_factor(element: String) -> float:
+	return data["element"].get(element, 1.0)
 
 
 func resists(move: String) -> bool:
@@ -193,6 +209,7 @@ func _physics_process(delta: float) -> void:
 		freeze -= delta
 	else:
 		fighter.update(delta)
+	_status.show_statuses(fighter)
 	if fighter.state == &"dead":
 		_die(delta)
 		return
@@ -204,6 +221,9 @@ func _physics_process(delta: float) -> void:
 			_play_loop(data["walk"], clampf(speed / (float(data["stride"]) * float(data["scale"])), 0.6, 1.7))
 		else:
 			_play_loop(data["idle"], 1.0)
+	# Buzda yavaşlayanın animasyonu da ağırlaşır.
+	if fighter.state == &"attack":
+		_animation.speed_scale *= fighter.speed_factor()
 	_show_warning()
 
 
@@ -272,7 +292,7 @@ func _spread() -> Vector3:
 
 func _act(order: Dictionary, delta: float) -> void:
 	var wanted := Vector3.ZERO
-	var speed: float = data["speed"]
+	var speed: float = data["speed"] * fighter.speed_factor()
 	var to := target.position - position if target else Vector3.ZERO
 	to.y = 0.0
 	var direction := to.normalized()

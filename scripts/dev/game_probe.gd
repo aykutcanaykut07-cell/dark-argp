@@ -446,6 +446,9 @@ func _run_battle() -> void:
 	_check(director.blocked == blocked and health - player.fighter.health >= 32.0, "agir darbe bloktan geciyor")
 	_touch(5, game.touch.button_center("block"), false)
 
+	# Savaşçı yetenekleri: ateş, buz, şimşek.
+	await _test_skills()
+
 	# Yenilince aynı dalga tazelenir.
 	await _wait(120)
 	_place_player(Vector3(0, 0, 3.0))
@@ -480,6 +483,61 @@ func _run_battle() -> void:
 		get_tree().quit(0)
 	else:
 		get_tree().quit(1)
+
+
+## Üçüncü dalgada, iki sürüklenen üzerinde.
+func _test_skills() -> void:
+	var player: CharacterBody3D = game.player
+	var encounter: Node3D = game.encounter
+	var director: Node3D = game.director
+	var husks: Array = encounter.current().filter(func(enemy: CharacterBody3D) -> bool: return enemy.kind == "husk")
+	var first: CharacterBody3D = husks[0]
+	var second: CharacterBody3D = husks[1]
+	var setup := func(a: Vector3, b: Vector3) -> void:
+		_park([first, second])
+		_place_player(Vector3(0, 0, 2.0))
+		game.touch.release_all()
+		for pair: Array in [[first, a], [second, b]]:
+			pair[0].passive = true
+			pair[0].fighter.revive()
+			pair[0].fighter.health = 200.0
+			pair[0].fighter.max_health = 200.0
+			pair[0].velocity = Vector3.ZERO
+			pair[0].position = player.position + pair[1]
+
+	# Kor Girdabı arkadakine de vurur ve yakar.
+	setup.call(Vector3(0, 0, -1.8), Vector3(1.8, 0, 0))
+	await _wait(20)
+	var used: int = director.skills_used
+	_tap("skill1")
+	await _wait(45)
+	_check(director.skills_used == used + 1 and first.fighter.health < 200.0 and second.fighter.health < 200.0, "kor girdabi cevreye vurur")
+	_check(first.fighter.burn_left > 0.0, "yanma birakir")
+	_check(player.fighter.cooldown_left("ember") > 4.0, "dugme bekleme suresine girer")
+	var after: float = first.fighter.health
+	await _wait(120)
+	_check(first.fighter.health < after, "yanma can eksiltir")
+
+	# Buz Yarığı uzağa gider ve yavaşlatır; arkadaki etkilenmez.
+	setup.call(Vector3(0, 0, -4.0), Vector3(0, 0, 2.5))
+	await _wait(20)
+	_tap("skill2")
+	await _wait(55)
+	_check(first.fighter.health < 200.0 and second.fighter.health == 200.0, "buz yarigi yalniz one vurur")
+	_check(first.fighter.chill_left > 0.0 and first.fighter.speed_factor() < 1.0, "buz yavaslatir")
+
+	# Şimşek Atılışı düşmanların içinden geçer.
+	setup.call(Vector3(0, 0, -1.6), Vector3(0, 0, -2.8))
+	await _wait(20)
+	var from: Vector3 = player.position
+	_tap("skill3")
+	await _wait(50)
+	print("Atilma: %.2f m" % player.position.distance_to(from))
+	_check(player.position.distance_to(from) > 3.5, "simsek atilisi ileri tasir")
+	_check(first.fighter.health < 200.0 and second.fighter.health < 200.0, "yoldakilerin hepsine vurur")
+	_check(first.fighter.shock_left > 0.0, "carpilma birakir")
+	_check(not first._meshes_overlay().is_empty(), "etki dusmanin ustunde gorunur")
+	await _wait(60)
 
 
 func _take_battle_shots() -> void:
@@ -545,4 +603,27 @@ func _take_battle_shots() -> void:
 	brute.fighter.start_move("smash")
 	await _wait(40)
 	await _save("savas-cellat.png")
+
+	# Yetenek efektleri.
+	encounter.start_wave(0, true)
+	var targets: Array = encounter.current()
+	for shot in [["skill1", "yetenek-ates.png", 14], ["skill2", "yetenek-buz.png", 36], ["skill3", "yetenek-simsek.png", 17]]:
+		_place_player(Vector3(0, 0, 2.0))
+		for i in targets.size():
+			var enemy: CharacterBody3D = targets[i]
+			enemy.passive = true
+			enemy.fighter.revive()
+			enemy.fighter.health = 500.0
+			enemy.fighter.max_health = 500.0
+			enemy.velocity = Vector3.ZERO
+			enemy.position = player.position + [Vector3(0, 0, -2.2), Vector3(-1.2, 0, -3.6), Vector3(2.2, 0, 0.3), Vector3(0.3, 0, -4.6)][i]
+		game.camera.distance = 8.5
+		game.camera.snap()
+		await _wait(40)
+		_tap(shot[0])
+		await _wait(shot[2])
+		await _save(shot[1])
+		await _wait(90)
+		if shot[0] == "skill1":
+			await _save("yetenek-yanma.png")
 	get_tree().quit()

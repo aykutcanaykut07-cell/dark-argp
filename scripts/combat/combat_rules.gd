@@ -19,6 +19,19 @@ const MOVES := {
 	"counter": {"clip": "Sword_Regular_B", "rec": "Sword_Regular_B_Rec", "speed": 1.25, "swing": 0.43,
 		"hit_start": 0.17, "hit_end": 0.29, "chain_from": 0.45, "end": 0.8, "damage": 30.0,
 		"range": 2.8, "arc": 130.0, "stamina": 0.0, "lunge": 5.0, "next": "light2"},
+	# Savaşçı yetenekleri. element: hasar türü, status: bıraktığı etki, dash: atılma hızı.
+	"ember": {"clip": "Sword_Regular_B", "rec": "Sword_Regular_B_Rec", "speed": 0.8, "swing": 0.66,
+		"hit_start": 0.18, "hit_end": 0.50, "chain_from": 99.0, "end": 0.9, "damage": 22.0,
+		"range": 2.9, "arc": 360.0, "stamina": 20.0, "lunge": 0.0, "next": "light1",
+		"element": "fire", "status": "burn"},
+	"frost": {"clip": "Sword_Attack", "rec": "", "speed": 0.9, "swing": 1.7,
+		"hit_start": 0.44, "hit_end": 0.58, "chain_from": 99.0, "end": 1.1, "damage": 20.0,
+		"range": 5.2, "arc": 50.0, "stamina": 20.0, "lunge": 0.0, "next": "light1",
+		"element": "ice", "status": "chill"},
+	"bolt": {"clip": "Sword_Dash", "rec": "", "speed": 1.0, "swing": 1.57,
+		"hit_start": 0.10, "hit_end": 0.45, "chain_from": 99.0, "end": 0.85, "damage": 24.0,
+		"range": 1.7, "arc": 360.0, "stamina": 20.0, "lunge": 0.0, "next": "light1",
+		"element": "lightning", "status": "shock", "dash": 12.0},
 	# Antrenman hedefinin yavaş ve okunaklı vuruşu.
 	"dummy": {"clip": "Sword_Attack", "rec": "", "speed": 0.62, "swing": 2.45,
 		"hit_start": 0.60, "hit_end": 0.80, "chain_from": 99.0, "end": 1.7, "damage": 18.0,
@@ -66,6 +79,16 @@ const RESPAWN_TIME := 3.5
 const STAMINA_REGEN := 32.0
 const STAMINA_REGEN_BLOCKING := 8.0
 const STAMINA_DELAY := 0.7
+## Durum etkileri.
+const BURN_TIME := 3.0
+const BURN_DPS := 6.0
+const BURN_TICK := 0.5
+const CHILL_TIME := 3.5
+## Yavaşlayanın hareket ve saldırı hızı.
+const CHILL_SPEED := 0.5
+const SHOCK_TIME := 4.0
+## Çarpılanın aldığı hasar çarpanı.
+const SHOCK_BONUS := 1.3
 const CRIT_CHANCE := 0.15
 const CRIT_MULTIPLIER := 1.75
 const DAMAGE_SPREAD := 0.1

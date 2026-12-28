@@ -2,9 +2,10 @@ extends Control
 ## Çoklu dokunma: sol altta joystick, sağ altta savaş ve koşma düğmeleri, iki parmakla yakınlaştırma.
 
 signal zoom_requested(factor: float)
-## "light", "heavy" veya "dodge".
+## "light", "heavy", "dodge" veya "skill1".."skill3".
 signal action_pressed(kind: String)
 
+const Skills := preload("res://scripts/combat/skills.gd")
 const RADIUS := 110.0
 const DEAD_ZONE := 0.12
 const SPRINT_RADIUS := 58.0
@@ -13,12 +14,20 @@ const BUTTONS := {
 	"heavy": {"offset": Vector2(350, 110), "radius": 70.0, "text": "Ağır"},
 	"dodge": {"offset": Vector2(330, 270), "radius": 70.0, "text": "Yuvarlan"},
 	"block": {"offset": Vector2(150, 370), "radius": 70.0, "text": "Blok"},
+	"skill1": {"offset": Vector2(510, 230), "radius": 60.0, "text": ""},
+	"skill2": {"offset": Vector2(430, 400), "radius": 60.0, "text": ""},
+	"skill3": {"offset": Vector2(280, 490), "radius": 60.0, "text": ""},
 }
 
 var move := Vector2.ZERO
 var sprint := false
 var block := false
 var light_held := false
+## Yetenek düğmeleri bekleme süresini buradan okur.
+var fighter: RefCounted
+var skills: Array = []
+
+var _cooling := false
 
 var _stick_finger := -1
 var _origin := Vector2.ZERO
@@ -151,6 +160,36 @@ func _release(finger: int) -> void:
 	queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	if fighter == null:
+		return
+	var cooling := skills.any(func(id: String) -> bool: return fighter.cooldown_left(id) > 0.0)
+	if cooling or _cooling:
+		queue_redraw()
+	_cooling = cooling
+
+
+func _draw_skill(index: int, at: Vector2, radius: float, down: bool) -> void:
+	var data: Dictionary = Skills.DATA[skills[index]]
+	var color: Color = data["color"]
+	var left: float = fighter.cooldown_left(skills[index]) if fighter else 0.0
+	var fill := Color(color, 0.55) if down else Color(color.darkened(0.7), 0.6)
+	draw_circle(at, radius, fill)
+	var font := get_theme_default_font()
+	if left > 0.0:
+		# Kalan bekleme: karartılmış dilim ve saniye.
+		var points := PackedVector2Array([at])
+		var share := clampf(left / float(data["cooldown"]), 0.0, 1.0)
+		for i in 33:
+			points.append(at + Vector2.UP.rotated(-TAU * share * i / 32.0) * radius)
+		draw_colored_polygon(points, Color(0, 0, 0, 0.65))
+		draw_arc(at, radius, 0.0, TAU, 48, Color(color, 0.35), 3.0, true)
+		draw_string(font, at + Vector2(-radius, 11.0), "%d" % ceili(left), HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, 32)
+	else:
+		draw_arc(at, radius, 0.0, TAU, 48, Color(color, 0.95), 4.0, true)
+		draw_string(font, at + Vector2(-radius, 9.0), data["label"], HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, 24)
+
+
 func _draw() -> void:
 	var center := _origin if _stick_finger >= 0 else _rest_position()
 	draw_circle(center, RADIUS, Color(1, 1, 1, 0.08))
@@ -165,6 +204,11 @@ func _draw() -> void:
 		var at := button_center(kind)
 		var radius: float = BUTTONS[kind]["radius"]
 		var down := _held.values().has(kind)
+		if kind.begins_with("skill"):
+			var index := int(kind.trim_prefix("skill")) - 1
+			if index < skills.size():
+				_draw_skill(index, at, radius, down)
+			continue
 		draw_circle(at, radius, Color(0.8, 0.3, 0.2, 0.6) if down else Color(0.1, 0.08, 0.07, 0.4))
 		draw_arc(at, radius, 0.0, TAU, 48, Color(0.85, 0.7, 0.45, 0.65), 3.0, true)
 		var size_px := 34 if kind == "light" else 25

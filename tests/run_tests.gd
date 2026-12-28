@@ -9,6 +9,8 @@ const Player := preload("res://scripts/game/player.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 const Fighter := preload("res://scripts/combat/fighter.gd")
+const Skills := preload("res://scripts/combat/skills.gd")
+const Classes := preload("res://scripts/combat/classes.gd")
 const Brain := preload("res://scripts/enemy/brain.gd")
 const Types := preload("res://scripts/enemy/enemy_types.gd")
 const NavGrid := preload("res://scripts/enemy/nav_grid.gd")
@@ -30,6 +32,7 @@ func _initialize() -> void:
 	_test_defense()
 	_test_hit_math()
 	_test_quick_reactions()
+	_test_skills()
 	_test_enemy_rules()
 	_test_brain()
 	_test_paths()
@@ -349,3 +352,55 @@ func _test_quick_reactions() -> void:
 	check(fighter.state == &"hurt", "darbe sirasinda yuvarlanma bekler")
 	_advance(fighter, Rules.PLAYER_HURT_TIME + 0.05)
 	check(fighter.state == &"dodge", "toparlaninca yuvarlanir")
+
+
+func _test_skills() -> void:
+	var complete := true
+	for class_id: String in Classes.DATA:
+		for id: String in Classes.DATA[class_id]["skills"]:
+			complete = complete and Skills.DATA.has(id) and Rules.MOVES.has(id)
+	check(complete, "her sinif yeteneginin tanimi ve hareketi var")
+
+	var fighter := Fighter.new()
+	fighter.request_skill("ember")
+	check(fighter.state == &"attack" and fighter.move == "ember" and fighter.stamina == 80.0, "yetenek basliyor")
+	check(is_equal_approx(fighter.cooldown_left("ember"), 6.0), "bekleme suresi basliyor")
+	_advance(fighter, 1.2)
+	fighter.request_skill("ember")
+	check(fighter.state == &"free", "beklemedeki yetenek tekrar kullanilamaz")
+	_advance(fighter, 5.0)
+	fighter.request_skill("ember")
+	check(fighter.move == "ember" and fighter.state == &"attack", "bekleme bitince yeniden")
+
+	fighter = Fighter.new()
+	fighter.request_attack("light")
+	fighter.request_skill("frost")
+	check(fighter.move == "light1" and fighter.cooldown_left("frost") == 0.0, "vurus bitmeden yetenek araya girmez")
+	_advance(fighter, 0.4)
+	check(fighter.move == "frost", "vurustan sonra bekleyen yetenek calisir")
+
+	var foe := Fighter.new(100.0)
+	foe.apply_status("burn")
+	var total := 0.0
+	for i in 240:
+		foe.update(1.0 / 60.0)
+		total += foe.burn_damage
+		foe.burn_damage = 0.0
+	check(is_equal_approx(total, 18.0) and is_equal_approx(foe.health, 82.0), "yanma uc saniyede 18 hasar")
+	foe.apply_status("shock")
+	foe.receive(10.0, false)
+	check(foe.health == 69.0, "carpilan daha cok hasar alir")
+	foe = Fighter.new(100.0)
+	foe.start_move("claw")
+	foe.apply_status("chill")
+	_advance(foe, 1.0)
+	check(is_equal_approx(foe.time, 0.5) and foe.speed_factor() == 0.5, "buz eylemleri yavaslatir")
+	_advance(foe, 3.0)
+	check(foe.speed_factor() == 1.0, "yavaslama geciyor")
+	foe = Fighter.new(2.0)
+	foe.respawns = false
+	foe.apply_status("burn")
+	_advance(foe, 1.0)
+	check(foe.state == &"dead", "yanarak olunur")
+	foe.revive()
+	check(foe.burn_left == 0.0, "dirilince etkiler silinir")

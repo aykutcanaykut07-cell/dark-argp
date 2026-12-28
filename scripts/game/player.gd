@@ -4,6 +4,8 @@ extends CharacterBody3D
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 const Fighter := preload("res://scripts/combat/fighter.gd")
 const Animator := preload("res://scripts/combat/combat_animator.gd")
+const Skills := preload("res://scripts/combat/skills.gd")
+const Classes := preload("res://scripts/combat/classes.gd")
 const Weapon := preload("res://scripts/game/weapon.gd")
 const Trail := preload("res://scripts/game/sword_trail.gd")
 ## Bu uzaklıktaki hedefe saldırı ve blok yönü kendiliğinden döner.
@@ -24,6 +26,7 @@ const BODY_MASK := 1 | 4
 
 ## Ekran düzlemi: x sağ, y aşağı. Uzunluk 0..1.
 var move_input := Vector2.ZERO
+var class_id := "warrior"
 ## Saldır basılıyken hareket komboyu kesmez.
 var attack_held := false
 var sprinting := false
@@ -47,6 +50,7 @@ var _seen_serial := 0
 var _dodge_direction := Vector3.ZERO
 var _aim := Vector3.INF
 var _was_dead := false
+var _spin_base := 0.0
 
 
 static func target_speed(strength: float, sprint: bool) -> float:
@@ -155,6 +159,14 @@ func attack(kind: String, aim: Vector3 = Vector3.INF) -> void:
 	fighter.request_attack(kind)
 
 
+func skills() -> Array:
+	return Classes.DATA[class_id]["skills"]
+
+
+func skill(index: int) -> void:
+	fighter.request_skill(skills()[index])
+
+
 func dodge() -> void:
 	fighter.request_dodge()
 
@@ -184,6 +196,9 @@ func _face(direction: Vector3) -> void:
 ## Yeni bir eylem başladı: yönünü belirle.
 func _on_action() -> void:
 	var target := _nearest_target()
+	if fighter.state == &"attack" and Skills.DATA.has(fighter.move):
+		_aim_skill()
+		return
 	# Blok, yakında rakip yoksa uzaktaki büyücüye döner.
 	if fighter.state == &"block" and target == null:
 		target = _nearest_target(12.0)
@@ -207,6 +222,25 @@ func _on_action() -> void:
 			_face(_dodge_direction)
 
 
+## Atılma joystick yönüne gider (kaçmak için de kullanılır), diğerleri en yakın rakibe döner.
+func _aim_skill() -> void:
+	var direction := _input_direction()
+	var target := _nearest_target(7.0)
+	if target and (fighter.move != "bolt" or direction == Vector3.ZERO):
+		direction = target.global_position - global_position
+	_face(direction)
+	_spin_base = facing()
+
+
+## Kor Girdabı sırasında gövde bir tur döner.
+func _spin() -> void:
+	if fighter.state != &"attack" or fighter.move != "ember":
+		return
+	var data: Dictionary = Rules.MOVES[fighter.move]
+	var turn := clampf((fighter.time - float(data["hit_start"])) / (float(data["hit_end"]) - float(data["hit_start"])), 0.0, 1.0)
+	_visual.rotation.y = _spin_base + TAU * turn
+
+
 func _physics_process(delta: float) -> void:
 	if freeze > 0.0:
 		freeze -= delta
@@ -221,6 +255,7 @@ func _physics_process(delta: float) -> void:
 		_seen_serial = fighter.serial
 		_on_action()
 
+	_spin()
 	_move_body(delta)
 	if _trail:
 		_trail.emitting = fighter.hit_active()
@@ -248,7 +283,10 @@ func _move_body(delta: float) -> void:
 			var data: Dictionary = Rules.MOVES[fighter.move]
 			var target := _nearest_target()
 			var close := target != null and global_position.distance_to(target.global_position) < 1.3
-			if fighter.time < data["hit_start"] and not close:
+			if data.has("dash"):
+				var dashing: bool = fighter.time >= data["hit_start"] and fighter.time <= data["hit_end"]
+				velocity = Vector3(sin(facing()), 0.0, cos(facing())) * float(data["dash"]) if dashing else Vector3.ZERO
+			elif fighter.time < data["hit_start"] and not close:
 				velocity = Vector3(sin(facing()), 0.0, cos(facing())) * float(data["lunge"])
 			else:
 				velocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -260,8 +298,9 @@ func _move_body(delta: float) -> void:
 	if freeze > 0.0:
 		return
 	velocity.y = 0.0
-	# Yuvarlanırken düşmanların arasından geçilir.
-	collision_mask = 1 if fighter.state == &"dodge" else BODY_MASK
+	# Yuvarlanırken ve atılırken düşmanların arasından geçilir.
+	var passing: bool = fighter.state == &"dodge" or (fighter.state == &"attack" and Rules.MOVES[fighter.move].has("dash"))
+	collision_mask = 1 if passing else BODY_MASK
 	move_and_slide()
 	position.y = 0.0
 

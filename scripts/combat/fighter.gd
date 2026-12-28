@@ -2,6 +2,7 @@ extends RefCounted
 ## Bir savaşçının durumu: can, dayanıklılık, saldırı/kaçınma/blok zamanlaması.
 
 const Rules := preload("res://scripts/combat/combat_rules.gd")
+const Skills := preload("res://scripts/combat/skills.gd")
 
 var max_health := 100.0
 var health := 100.0
@@ -21,6 +22,16 @@ var respawns := true
 ## Darbe alınca sersemleme süresi.
 var hurt_time := Rules.HURT_TIME
 
+## Durum etkilerinin kalan süreleri.
+var burn_left := 0.0
+var chill_left := 0.0
+var shock_left := 0.0
+## Yanmadan alınan ve henüz ekranda gösterilmemiş hasar.
+var burn_damage := 0.0
+## Yetenek -> kalan bekleme (sn).
+var cooldowns := {}
+
+var _burn_clock := 0.0
 var _queued := ""
 var _rest := 99.0
 var _since_block := 99.0
@@ -81,6 +92,55 @@ func ready_for_attack() -> bool:
 	return state == &"free" or (state == &"attack" and time >= _move()["chain_from"])
 
 
+func speed_factor() -> float:
+	return Rules.CHILL_SPEED if chill_left > 0.0 else 1.0
+
+
+func apply_status(id: String) -> void:
+	if state == &"dead":
+		return
+	match id:
+		"burn":
+			if burn_left <= 0.0:
+				_burn_clock = 0.0
+			burn_left = Rules.BURN_TIME
+		"chill":
+			chill_left = Rules.CHILL_TIME
+		"shock":
+			shock_left = Rules.SHOCK_TIME
+
+
+func _clear_statuses() -> void:
+	burn_left = 0.0
+	chill_left = 0.0
+	shock_left = 0.0
+	burn_damage = 0.0
+
+
+func cooldown_left(id: String) -> float:
+	return cooldowns.get(id, 0.0)
+
+
+func request_skill(id: String) -> void:
+	if state == &"dead" or state == &"hurt" or cooldown_left(id) > 0.0:
+		return
+	# Vuruş anı bitmeden yetenek araya girmez; istek bekletilir.
+	if state == &"dodge" or (state == &"attack" and time < _move()["hit_end"]):
+		_queued = id
+		return
+	if start_move(id):
+		cooldowns[id] = Skills.DATA[id]["cooldown"]
+
+
+func _run(queued: String) -> void:
+	if queued == "light" or queued == "heavy":
+		request_attack(queued)
+	elif queued == "dodge":
+		request_dodge()
+	elif Skills.DATA.has(queued):
+		request_skill(queued)
+
+
 ## Yeni karşılaşma için sıfırlar.
 func revive() -> void:
 	health = max_health
@@ -88,6 +148,8 @@ func revive() -> void:
 	counter_left = 0.0
 	_queued = ""
 	_chain_left = 0.0
+	cooldowns.clear()
+	_clear_statuses()
 	_enter(&"free")
 
 
@@ -177,6 +239,8 @@ func receive(amount: float, from_front: bool, interrupts: bool = true, blockable
 			_enter(&"dead")
 			return "dead"
 		stamina = 0.0
+	if shock_left > 0.0:
+		amount = roundf(amount * Rules.SHOCK_BONUS)
 	health = maxf(health - amount, 0.0)
 	if health <= 0.0:
 		_queued = ""
@@ -187,8 +251,29 @@ func receive(amount: float, from_front: bool, interrupts: bool = true, blockable
 	return "hit"
 
 
+func _update_statuses(delta: float) -> void:
+	for id: String in cooldowns:
+		cooldowns[id] = maxf(cooldowns[id] - delta, 0.0)
+	chill_left = maxf(chill_left - delta, 0.0)
+	shock_left = maxf(shock_left - delta, 0.0)
+	if burn_left <= 0.0 or state == &"dead":
+		return
+	burn_left = maxf(burn_left - delta, 0.0)
+	_burn_clock += delta
+	if _burn_clock >= Rules.BURN_TICK - 0.001:
+		_burn_clock -= Rules.BURN_TICK
+		var amount := minf(health, Rules.BURN_DPS * Rules.BURN_TICK)
+		health -= amount
+		burn_damage += amount
+		if health <= 0.0:
+			_queued = ""
+			_enter(&"dead")
+
+
 func update(delta: float) -> void:
-	time += delta
+	_update_statuses(delta)
+	# Yavaşlayan savaşçının eylemleri de ağırlaşır.
+	time += delta * speed_factor()
 	_rest += delta
 	counter_left = maxf(counter_left - delta, 0.0)
 	_chain_left = maxf(_chain_left - delta, 0.0)
@@ -201,10 +286,11 @@ func update(delta: float) -> void:
 	match state:
 		&"attack":
 			var data := _move()
-			if _queued == "dodge" and time >= data["hit_end"]:
+			if (_queued == "dodge" or Skills.DATA.has(_queued)) and time >= data["hit_end"]:
+				var queued := _queued
 				_queued = ""
-				request_dodge()
-			elif _queued != "" and _queued != "dodge" and time >= data["chain_from"]:
+				_run(queued)
+			elif (_queued == "light" or _queued == "heavy") and time >= data["chain_from"]:
 				start_move(data["next"] if _queued == "light" else "heavy")
 			elif block_held and time >= data["chain_from"]:
 				_start_block()
@@ -212,15 +298,13 @@ func update(delta: float) -> void:
 				var queued := _queued
 				_queued = ""
 				_enter(&"free")
-				if queued == "light" or queued == "heavy":
-					request_attack(queued)
+				_run(queued)
 		&"dodge":
 			if time >= Rules.DODGE_TIME:
 				var queued := _queued
 				_queued = ""
 				_enter(&"free")
-				if queued == "light" or queued == "heavy":
-					request_attack(queued)
+				_run(queued)
 		&"block":
 			if not block_held:
 				_since_block = 0.0
@@ -237,6 +321,8 @@ func update(delta: float) -> void:
 			if respawns and time >= Rules.RESPAWN_TIME:
 				health = max_health
 				stamina = max_stamina
+				cooldowns.clear()
+				_clear_statuses()
 				_enter(&"free")
 		&"free":
 			if block_held:
