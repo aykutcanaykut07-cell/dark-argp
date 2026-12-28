@@ -408,7 +408,8 @@ func _run_battle() -> void:
 	await _wait(10)
 	_check(brute._warning.visible and brute._warning.text == "!!", "bloklanamaz uyarisi")
 	await _wait(80)
-	_check(director.blocked == blocked and health - player.fighter.health == 36.0, "agir darbe bloktan geciyor")
+	# Hasar yüzde 10 oynar; blok olsaydı beşte birine inerdi.
+	_check(director.blocked == blocked and health - player.fighter.health >= 32.0, "agir darbe bloktan geciyor")
 	_touch(5, game.touch.button_center("block"), false)
 
 	# Yenilince aynı dalga tazelenir.
