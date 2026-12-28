@@ -76,10 +76,16 @@ func facing() -> float:
 	return _visual.rotation.y
 
 
+## Godot içe aktarırken "_Loop" ekini atabilir.
+func _idle_clip() -> String:
+	return "Idle_Loop" if _animation.has_animation("Idle_Loop") else "Idle"
+
+
 func _idle() -> void:
-	_animation.get_animation("Idle_Loop").loop_mode = Animation.LOOP_LINEAR
+	var clip := _idle_clip()
+	_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_animation.speed_scale = 1.0
-	_animation.play("Idle_Loop", 0.2)
+	_animation.play(clip, 0.2)
 
 
 func _physics_process(delta: float) -> void:
@@ -101,7 +107,7 @@ func _physics_process(delta: float) -> void:
 			_cooldown = ATTACK_PAUSE
 			fighter.start_move("dummy")
 	if not _animator.apply(fighter, _animation, freeze > 0.0):
-		if _animation.current_animation != "Idle_Loop":
+		if _animation.current_animation != _idle_clip():
 			_idle()
 	_trail.emitting = fighter.hit_active()
 	_warning.visible = fighter.winding_up()
