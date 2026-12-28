@@ -35,7 +35,7 @@ func _draw() -> void:
 		_text(Vector2(0, screen.y * 0.45), screen.x, "YENİLDİN", 72, Color(0.85, 0.15, 0.1))
 	else:
 		if encounter and encounter.message != "":
-			_text(Vector2(0, screen.y * 0.235), screen.x, encounter.message, 56, Color(0.95, 0.8, 0.45))
+			_text(Vector2(0, screen.y * 0.21), screen.x, encounter.message, 56, Color(0.95, 0.8, 0.45))
 		if fighter.counter_left > 0.0:
 			_text(Vector2(left, 122.0), WIDTH, "Saldır: karşı saldırı!", 30, Color(1.0, 0.85, 0.3))
 
@@ -50,12 +50,15 @@ func _draw_enemies(screen: Vector2) -> void:
 	for target in targets:
 		if not target.alive():
 			continue
-		var head := target.global_position + Vector3(0, 2.2 * _size_of(target), 0)
-		var behind := camera.is_position_behind(head)
-		var at := camera.unproject_position(head)
-		if behind or not Rect2(Vector2.ZERO, screen).has_point(at):
-			_draw_arrow(screen, at if not behind else screen - at)
+		var chest := target.global_position + Vector3(0, 1.1 * _size_of(target), 0)
+		var behind := camera.is_position_behind(chest)
+		var body := camera.unproject_position(chest)
+		if behind or not Rect2(Vector2.ZERO, screen).has_point(body):
+			_draw_arrow(screen, body if not behind else screen - body)
 			continue
+		# Gövde görünüyorsa çubuk ekranın içinde kalır.
+		var at := camera.unproject_position(target.global_position + Vector3(0, 2.2 * _size_of(target), 0))
+		at.y = maxf(at.y, 108.0)
 		var width := 140.0 * _size_of(target)
 		_bar(at - Vector2(width / 2.0, 0.0), width, 10.0, target.fighter.health / target.fighter.max_health,
 			Color(0.8, 0.45, 0.15))

@@ -85,7 +85,7 @@ func _ready() -> void:
 	_animation = model.find_children("*", "AnimationPlayer", true, false)[0]
 
 	_warning = Label3D.new()
-	_warning.position.y = 2.3 * float(data["scale"])
+	_warning.position.y = 1.9 * float(data["scale"]) + 0.25
 	_warning.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_warning.no_depth_test = true
 	_warning.font_size = 110
