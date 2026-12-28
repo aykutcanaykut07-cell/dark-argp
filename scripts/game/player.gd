@@ -128,7 +128,9 @@ func _play(base: String, blend: float) -> void:
 	if clip.is_empty():
 		push_error("Animasyon bulunamadı: " + base)
 		return
-	_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var resource := _animation.get_animation(clip)
+	if resource.loop_mode != Animation.LOOP_LINEAR:
+		resource.loop_mode = Animation.LOOP_LINEAR
 	_animation.play(clip, blend)
 	gait_name = base
 

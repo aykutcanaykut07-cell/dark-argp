@@ -85,7 +85,9 @@ func _idle_clip() -> String:
 
 func _idle() -> void:
 	var clip := _idle_clip()
-	_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var resource := _animation.get_animation(clip)
+	if resource.loop_mode != Animation.LOOP_LINEAR:
+		resource.loop_mode = Animation.LOOP_LINEAR
 	_animation.speed_scale = 1.0
 	_animation.play(clip, 0.2)
 

@@ -52,7 +52,10 @@ func _start(animation: AnimationPlayer, clip: String, blend: float, speed: float
 	if not animation.has_animation(clip):
 		push_error("Animasyon bulunamadı: " + clip)
 		return
-	animation.get_animation(clip).loop_mode = Animation.LOOP_NONE
+	var resource := animation.get_animation(clip)
+	# Aynı değeri yeniden yazmak bile animasyon önbelleğini yeniden kurdurur.
+	if resource.loop_mode != Animation.LOOP_NONE:
+		resource.loop_mode = Animation.LOOP_NONE
 	animation.speed_scale = speed
 	animation.play(clip, blend)
 	animation.seek(0.0)

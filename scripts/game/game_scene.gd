@@ -14,6 +14,11 @@ const Hud := preload("res://scripts/game/combat_hud.gd")
 const DUMMY_SPOT := Vector3(3.0, 0.0, -3.0)
 const Probe := preload("res://scripts/dev/game_probe.gd")
 const WARMUP_SECONDS := 3.0
+## Bundan uzun kareler raporda tek tek yazılır.
+const LONG_FRAME := 0.07
+const LONG_FRAME_LIMIT := 8
+const STATE_NAMES := {&"free": "serbest", &"attack": "saldırı", &"dodge": "yuvarlanma",
+	&"block": "blok", &"hurt": "darbe", &"dead": "yenik"}
 
 var player: Player
 var camera: FollowCamera
@@ -33,6 +38,9 @@ var _gpu_frames := 0
 var _gpu_worst := 0.0
 var _impact_time := 0.0
 var _impact_spikes := 0
+var _long_frames: Array[String] = []
+var _memory_start := ""
+var _interrupted_msec := -100000
 
 
 func _ready() -> void:
@@ -187,6 +195,9 @@ func _process(delta: float) -> void:
 		_monitor.add_frame(frame)
 		_measure(frame)
 	Kit.flicker(_torches, _time)
+	# Isınma süresi içinde okunur: sorgunun kendisi ölçüme karışmaz.
+	if _memory_start.is_empty() and _time > 2.0:
+		_memory_start = DeviceInfo.memory_text()
 
 	var keys := _keyboard()
 	player.move_input = keys if keys != Vector2.ZERO else touch.move
@@ -204,6 +215,8 @@ func _process(delta: float) -> void:
 
 ## GPU ortalaması ve takılmaların darbe anlarıyla ilişkisi.
 func _measure(frame: float) -> void:
+	if frame > LONG_FRAME and _long_frames.size() < LONG_FRAME_LIMIT:
+		_long_frames.append(_describe(frame))
 	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
 	if gpu > 0.0:
 		_gpu_total += gpu
@@ -215,10 +228,26 @@ func _measure(frame: float) -> void:
 			_impact_spikes += 1
 
 
+## Uzun bir karede oyunda ne oluyordu?
+func _describe(frame: float) -> String:
+	var now := Time.get_ticks_msec()
+	var note := "%.0f. sn %.0f ms (sen %s, hedef %s" % [
+		_monitor.elapsed, frame * 1000.0, STATE_NAMES[player.fighter.state], STATE_NAMES[dummy.fighter.state],
+	]
+	if now - director.last_impact_msec < 500:
+		note += ", darbe anı"
+	if now - _interrupted_msec < 1500:
+		note += ", uygulama kesintisi"
+	return note + ")"
+
+
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED,
+			NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_interrupted_msec = Time.get_ticks_msec()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_to_menu()
-	elif what == NOTIFICATION_APPLICATION_RESUMED:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
 		_last_tick = 0
 
 
@@ -239,7 +268,12 @@ func _report() -> String:
 			_gpu_total / maxi(_gpu_frames, 1), _gpu_worst,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		],
-		"Bellek: %s" % DeviceInfo.memory_text(),
+		"Uzun kareler: %s" % ("yok" if _long_frames.is_empty() else "; ".join(_long_frames)),
+		"Bellek: başta %s, şimdi %s | görüntü belleği %.0f MB | nesne %d" % [
+			_memory_start, DeviceInfo.memory_text(),
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.OBJECT_COUNT),
+		],
 		director.summary(),
 	])
 
