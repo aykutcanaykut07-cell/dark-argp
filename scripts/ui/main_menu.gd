@@ -22,7 +22,7 @@ func _ready() -> void:
 	center.add_child(box)
 
 	_label(box, "DARK ARPG", 56)
-	_label(box, "Aşama 3 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_label(box, "Aşama 4 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
 	_button(box, "Hareket alanına gir", _play)
 	_button(box, "Grafik testini başlat", _start)
 	_profile_button = _button(box, "", _cycle_profile)

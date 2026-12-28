@@ -75,18 +75,107 @@ func _run() -> void:
 	_check(player.velocity.length() < 0.05 and player.gait_name == "Idle", "birakinca durma")
 
 	var before: float = game.camera.distance
-	_touch(2, Vector2(origin.x * 3.5, origin.y * 0.8), true)
-	_touch(3, Vector2(origin.x * 4.0, origin.y * 0.8), true)
-	_drag(3, Vector2(origin.x * 4.4, origin.y * 0.8))
+	_touch(2, Vector2(origin.x * 3.5, origin.y * 0.5), true)
+	_touch(3, Vector2(origin.x * 4.0, origin.y * 0.5), true)
+	_drag(3, Vector2(origin.x * 4.4, origin.y * 0.5))
 	_touch(2, Vector2.ZERO, false)
 	_touch(3, Vector2.ZERO, false)
 	_check(game.camera.distance < before, "iki parmakla yakinlastirma")
+
+	await _run_combat()
 
 	if _failures == 0:
 		print("GAME SMOKE OK")
 		get_tree().quit(0)
 	else:
 		get_tree().quit(1)
+
+
+func _tap(kind: String, finger: int = 4) -> void:
+	_touch(finger, game.touch.button_center(kind), true)
+	_touch(finger, game.touch.button_center(kind), false)
+
+
+## Oyuncuyu hedefin önüne koyar; hedef kendiliğinden saldırmaz.
+func _face_off() -> void:
+	var player: CharacterBody3D = game.player
+	var dummy: CharacterBody3D = game.dummy
+	dummy.passive = true
+	player.position = dummy.position + Vector3(-1.3, 0, 1.3)
+	player.velocity = Vector3.ZERO
+	await _wait(30)
+
+
+func _run_combat() -> void:
+	var player: CharacterBody3D = game.player
+	var dummy: CharacterBody3D = game.dummy
+	var director: Node3D = game.director
+	if game.touch.sprint:
+		_tap_sprint()
+	await _face_off()
+
+	var full: float = dummy.fighter.health
+	_tap("light")
+	await _wait(30)
+	_check(director.hits == 1 and dummy.fighter.health < full, "dokunmatik hafif saldiri hasar veriyor")
+	_tap("light")
+	await _wait(36)
+	_check(player.fighter.move == "light2" or director.hits == 2, "kombo ikinci vurus")
+	_tap("light")
+	await _wait(100)
+	_check(director.hits == 3, "uc vuruslu kombo")
+
+	full = dummy.fighter.health
+	_tap("heavy")
+	await _wait(110)
+	_check(director.hits == 4 and full - dummy.fighter.health >= 25.0, "agir saldiri")
+
+	var from: Vector3 = player.position
+	_tap("dodge")
+	await _wait(60)
+	print("Yuvarlanma: %.2f m" % player.position.distance_to(from))
+	_check(player.position.distance_to(from) > 2.5, "dokunmatik yuvarlanma")
+
+	await _face_off()
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(40)
+	_check(player.fighter.state == &"block", "blok tutuluyor")
+	var health: float = player.fighter.health
+	dummy.fighter.start_move("dummy")
+	await _wait(70)
+	_check(director.blocked == 1 and health - player.fighter.health < 8.0, "hedefin vurusu bloklaniyor")
+	_touch(5, game.touch.button_center("block"), false)
+	await _wait(100)
+
+	# Vuruştan hemen önce blok: karşı savunma, ardından karşı saldırı.
+	dummy.fighter.start_move("dummy")
+	await _wait(31)
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(15)
+	_check(director.parried == 1, "zamaninda blok karsi savunma")
+	_touch(5, game.touch.button_center("block"), false)
+	await _wait(3)
+	_tap("light")
+	await _wait(2)
+	_check(player.fighter.move == "counter", "karsi saldiri basliyor")
+	await _wait(100)
+	_check(director.crits >= 1, "karsi saldiri kritik")
+
+	await _face_off()
+	player.fighter.health = 5.0
+	dummy.fighter.start_move("dummy")
+	await _wait(80)
+	_check(player.fighter.state == &"dead", "oyuncu yenilebiliyor")
+	await _wait(220)
+	_check(player.fighter.state == &"free" and player.fighter.health == 100.0, "yeniden dogus")
+	_check(player.position.distance_to(player.spawn) < 0.5 and player.gait_name == "Idle", "baslangic noktasinda bekliyor")
+	print(director.summary())
+
+
+func _tap_sprint() -> void:
+	var button: Vector2 = game.touch.sprint_center()
+	_touch(1, button, true)
+	_touch(1, button, false)
 
 
 func _save(file_name: String) -> void:
@@ -122,4 +211,32 @@ func _take_shots() -> void:
 		game.camera.snap()
 		await _wait(60)
 		await _save(view[0])
+	await _take_combat_shots()
 	get_tree().quit()
+
+
+func _take_combat_shots() -> void:
+	game.camera.distance = 6.5
+	await _face_off()
+	game.camera.snap()
+	await _wait(60)
+	await _save("savas-bekleme.png")
+	_tap("light")
+	await _wait(15)
+	await _save("savas-hafif.png")
+	await _wait(90)
+	_tap("heavy")
+	await _wait(30)
+	await _save("savas-agir.png")
+	await _wait(120)
+	game.dummy.fighter.start_move("dummy")
+	await _wait(20)
+	await _save("savas-uyari.png")
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(40)
+	await _save("savas-blok.png")
+	_touch(5, game.touch.button_center("block"), false)
+	await _wait(90)
+	_tap("dodge")
+	await _wait(14)
+	await _save("savas-yuvarlanma.png")

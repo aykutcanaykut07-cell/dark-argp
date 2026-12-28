@@ -14,7 +14,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
@@ -44,7 +44,7 @@ jobs:
           godot --headless --path . --import 2>&1 | tee import.log
           godot --headless --path . --quit-after 600 -s tests/run_tests.gd 2>&1 | tee test.log
           godot --headless --path . --quit-after 2000 -- --smoke 2>&1 | tee smoke.log
-          godot --headless --path . --quit-after 4000 -- --smoke-game 2>&1 | tee game.log
+          godot --headless --path . --fixed-fps 60 --quit-after 6000 -- --smoke-game 2>&1 | tee game.log
           if grep -E "SCRIPT ERROR|Parse Error|Compile Error|BASARISIZ" import.log test.log smoke.log game.log; then exit 1; fi
           grep -q "TESTS PASSED" test.log
           grep -q "^SMOKE OK" smoke.log
@@ -59,8 +59,8 @@ jobs:
           mkdir -p build/shots
           # Godot bu klasördeki görüntüleri oyuna katmasın.
           touch build/.gdignore
-          SHOT_DIR="$PWD/build/shots" timeout 420 xvfb-run -a -s "-screen 0 1560x720x24" \
-            godot --path . --audio-driver Dummy --rendering-method mobile --resolution 1560x720 -- --shot 2>&1 | tee shot.log
+          SHOT_DIR="$PWD/build/shots" timeout 900 xvfb-run -a -s "-screen 0 1560x720x24" \
+            godot --path . --fixed-fps 60 --audio-driver Dummy --rendering-method mobile --resolution 1560x720 -- --shot 2>&1 | tee shot.log
           ls -l build/shots
 
       - name: Surum ve paket adi

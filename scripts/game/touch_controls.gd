@@ -1,18 +1,30 @@
 extends Control
-## Çoklu dokunma: sol altta joystick, sağ altta koşma düğmesi, iki parmakla yakınlaştırma.
+## Çoklu dokunma: sol altta joystick, sağ altta savaş ve koşma düğmeleri, iki parmakla yakınlaştırma.
 
 signal zoom_requested(factor: float)
+## "light", "heavy" veya "dodge".
+signal action_pressed(kind: String)
 
 const RADIUS := 110.0
 const DEAD_ZONE := 0.12
-const SPRINT_RADIUS := 78.0
+const SPRINT_RADIUS := 58.0
+const BUTTONS := {
+	"light": {"offset": Vector2(170, 170), "radius": 100.0, "text": "Saldır"},
+	"heavy": {"offset": Vector2(350, 110), "radius": 70.0, "text": "Ağır"},
+	"dodge": {"offset": Vector2(330, 270), "radius": 70.0, "text": "Yuvarlan"},
+	"block": {"offset": Vector2(150, 370), "radius": 70.0, "text": "Blok"},
+}
 
 var move := Vector2.ZERO
 var sprint := false
+var block := false
+var light_held := false
 
 var _stick_finger := -1
 var _origin := Vector2.ZERO
 var _fingers := {}
+## Parmak -> basılı tuttuğu düğme.
+var _held := {}
 
 
 static func stick_value(offset: Vector2, radius: float) -> Vector2:
@@ -27,8 +39,23 @@ func _ready() -> void:
 
 
 func sprint_center() -> Vector2:
-	var screen := get_viewport_rect().size
-	return screen - Vector2(190.0, 150.0)
+	return get_viewport_rect().size - Vector2(500.0, 90.0)
+
+
+func button_center(kind: String) -> Vector2:
+	return get_viewport_rect().size - (BUTTONS[kind]["offset"] as Vector2)
+
+
+func _button_at(at: Vector2) -> String:
+	for kind: String in BUTTONS:
+		if at.distance_to(button_center(kind)) <= BUTTONS[kind]["radius"] * 1.12:
+			return kind
+	return ""
+
+
+func _update_held() -> void:
+	block = _held.values().has("block")
+	light_held = _held.values().has("light")
 
 
 func _rest_position() -> Vector2:
@@ -38,6 +65,8 @@ func _rest_position() -> Vector2:
 func release_all() -> void:
 	_stick_finger = -1
 	_fingers.clear()
+	_held.clear()
+	_update_held()
 	move = Vector2.ZERO
 	queue_redraw()
 
@@ -59,7 +88,13 @@ func _input(event: InputEvent) -> void:
 
 func _press(finger: int, at: Vector2) -> void:
 	var screen := get_viewport_rect().size
-	if at.distance_to(sprint_center()) <= SPRINT_RADIUS * 1.25:
+	var kind := _button_at(at)
+	if kind != "":
+		_held[finger] = kind
+		_update_held()
+		if kind != "block":
+			action_pressed.emit(kind)
+	elif at.distance_to(sprint_center()) <= SPRINT_RADIUS * 1.25:
 		sprint = not sprint
 	elif _stick_finger < 0 and at.x < screen.x * 0.5 and at.y > screen.y * 0.3:
 		_stick_finger = finger
@@ -94,6 +129,8 @@ func _release(finger: int) -> void:
 		_stick_finger = -1
 		move = Vector2.ZERO
 	_fingers.erase(finger)
+	_held.erase(finger)
+	_update_held()
 	queue_redraw()
 
 
@@ -106,4 +143,12 @@ func _draw() -> void:
 	draw_circle(button, SPRINT_RADIUS, Color(0.9, 0.55, 0.2, 0.55) if sprint else Color(1, 1, 1, 0.1))
 	draw_arc(button, SPRINT_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.4), 3.0, true)
 	var font := get_theme_default_font()
-	draw_string(font, button + Vector2(-SPRINT_RADIUS, 11.0), "Koş", HORIZONTAL_ALIGNMENT_CENTER, SPRINT_RADIUS * 2.0, 30)
+	draw_string(font, button + Vector2(-SPRINT_RADIUS, 10.0), "Koş", HORIZONTAL_ALIGNMENT_CENTER, SPRINT_RADIUS * 2.0, 28)
+	for kind: String in BUTTONS:
+		var at := button_center(kind)
+		var radius: float = BUTTONS[kind]["radius"]
+		var down := _held.values().has(kind)
+		draw_circle(at, radius, Color(0.8, 0.3, 0.2, 0.6) if down else Color(0.1, 0.08, 0.07, 0.4))
+		draw_arc(at, radius, 0.0, TAU, 48, Color(0.85, 0.7, 0.45, 0.65), 3.0, true)
+		var size_px := 34 if kind == "light" else 25
+		draw_string(font, at + Vector2(-radius, size_px * 0.36), BUTTONS[kind]["text"], HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, size_px)

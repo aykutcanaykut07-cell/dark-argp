@@ -10,6 +10,12 @@ var target: Node3D
 var yaw := PI / 4.0
 var distance := 9.0
 
+var _shake := 0.0
+
+
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, strength)
+
 
 func zoom(factor: float) -> void:
 	distance = clampf(distance * factor, MIN_DISTANCE, MAX_DISTANCE)
@@ -31,3 +37,6 @@ func _process(delta: float) -> void:
 	position = position.lerp(_wanted(), 1.0 - exp(-SMOOTHING * delta))
 	# Yumuşatma sırasında görüntü sallanmasın: açı sabit kalır.
 	rotation = Vector3(-PITCH, yaw, 0.0)
+	_shake = move_toward(_shake, 0.0, delta * 0.7)
+	h_offset = randf_range(-_shake, _shake)
+	v_offset = randf_range(-_shake, _shake)

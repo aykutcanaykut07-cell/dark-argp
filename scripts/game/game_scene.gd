@@ -1,5 +1,5 @@
 extends Node3D
-## Hareket alanı: karakter, kamera, dokunmatik ve klavye kontrolleri.
+## Oyun alanı: karakter, antrenman hedefi, kamera, dokunmatik ve klavye/fare kontrolleri.
 
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
@@ -8,12 +8,18 @@ const Kit := preload("res://scripts/world/dungeon_kit.gd")
 const Player := preload("res://scripts/game/player.gd")
 const FollowCamera := preload("res://scripts/game/follow_camera.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
+const Dummy := preload("res://scripts/game/dummy.gd")
+const Director := preload("res://scripts/game/combat_director.gd")
+const Hud := preload("res://scripts/game/combat_hud.gd")
+const DUMMY_SPOT := Vector3(3.0, 0.0, -3.0)
 const Probe := preload("res://scripts/dev/game_probe.gd")
 const WARMUP_SECONDS := 3.0
 
 var player: Player
 var camera: FollowCamera
 var touch: TouchControls
+var dummy: Dummy
+var director: Director
 
 var _profile: Dictionary
 var _torches: Array[OmniLight3D] = []
@@ -40,6 +46,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.snap()
 	player.camera_yaw = camera.yaw
+	_build_combat()
 	_build_ui()
 
 	var arguments := OS.get_cmdline_user_args()
@@ -49,13 +56,32 @@ func _ready() -> void:
 		add_child(probe)
 
 
+func _build_combat() -> void:
+	dummy = Dummy.new()
+	dummy.position = DUMMY_SPOT
+	dummy.target = player
+	add_child(dummy)
+	player.targets = [dummy]
+	director = Director.new()
+	director.player = player
+	director.dummy = dummy
+	director.camera = camera
+	add_child(director)
+
+
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	touch = TouchControls.new()
 	touch.visible = OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--shot")
 	touch.zoom_requested.connect(camera.zoom)
+	touch.action_pressed.connect(_on_action)
 	layer.add_child(touch)
+	var hud := Hud.new()
+	hud.fighter = player.fighter
+	hud.dummy = dummy
+	hud.camera = camera
+	layer.add_child(hud)
 
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,9 +132,40 @@ func _keyboard() -> Vector2:
 	return direction.normalized()
 
 
+func _on_action(kind: String) -> void:
+	if kind == "dodge":
+		player.dodge()
+	else:
+		player.attack(kind)
+
+
+## Farenin gösterdiği zemin noktası.
+func _ground_point(at: Vector2) -> Vector3:
+	var origin := camera.project_ray_origin(at)
+	var normal := camera.project_ray_normal(at)
+	if normal.y > -0.01:
+		return Vector3.INF
+	return origin - normal * (origin.y / normal.y)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	# Dokunmadan türetilen sahte fare olayları saldırı sayılmaz.
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_SPACE:
+				player.dodge()
+			KEY_J:
+				player.attack("light")
+			KEY_K:
+				player.attack("heavy")
 	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			player.attack("light", _ground_point(event.position))
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			player.attack("heavy", _ground_point(event.position))
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.zoom(0.9)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.zoom(1.1)
@@ -128,6 +185,9 @@ func _process(delta: float) -> void:
 	var keys := _keyboard()
 	player.move_input = keys if keys != Vector2.ZERO else touch.move
 	player.sprinting = touch.sprint or Input.is_physical_key_pressed(KEY_SHIFT)
+	player.fighter.set_block(touch.block or Input.is_physical_key_pressed(KEY_Q))
+	if touch.light_held and player.fighter.ready_for_attack():
+		player.attack("light")
 
 	_refresh_in -= delta
 	if _refresh_in <= 0.0:
@@ -147,7 +207,7 @@ func _report() -> String:
 	var rid := get_viewport().get_viewport_rid()
 	var size := DisplayServer.window_get_size()
 	return "\n".join([
-		"Dark ARPG hareket raporu, sürüm %s" % ProjectSettings.get_setting("application/config/version"),
+		"Dark ARPG savaş raporu, sürüm %s" % ProjectSettings.get_setting("application/config/version"),
 		"Cihaz: %s | %s %s" % [OS.get_model_name(), OS.get_name(), OS.get_version()],
 		"Çözünürlük: %dx%d | 3D ölçek: %.2f" % [size.x, size.y, _profile["render_scale"]],
 		"Profil: %s | kare sınırı: %d" % [_profile["label"], Settings.values["fps_limit"]],
@@ -159,6 +219,7 @@ func _report() -> String:
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		],
 		"Bellek: %s" % DeviceInfo.memory_text(),
+		director.summary(),
 	])
 
 

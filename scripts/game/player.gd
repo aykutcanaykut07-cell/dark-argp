@@ -1,6 +1,13 @@
 extends CharacterBody3D
 ## Oyuncu karakteri: hareket, çarpışma, yön ve animasyon.
 
+const Rules := preload("res://scripts/combat/combat_rules.gd")
+const Fighter := preload("res://scripts/combat/fighter.gd")
+const Animator := preload("res://scripts/combat/combat_animator.gd")
+const Weapon := preload("res://scripts/game/weapon.gd")
+const Trail := preload("res://scripts/game/sword_trail.gd")
+## Bu uzaklıktaki hedefe saldırı ve blok yönü kendiliğinden döner.
+const AIM_RANGE := 3.6
 const MODEL_PATH := "res://assets/characters/ranger/ranger.gltf"
 const WALK_SPEED := 1.8
 const JOG_SPEED := 4.0
@@ -18,8 +25,21 @@ var sprinting := false
 var camera_yaw := 0.0
 var gait_name := ""
 
+var fighter := Fighter.new(100.0)
+var targets: Array[CharacterBody3D] = []
+var spawn := Vector3.ZERO
+var struck_swing := -1
+var freeze := 0.0
+const body_radius := 0.35
+
 var _visual: Node3D
 var _animation: AnimationPlayer
+var _animator := Animator.new()
+var _trail: MeshInstance3D
+var _seen_serial := 0
+var _dodge_direction := Vector3.ZERO
+var _aim := Vector3.INF
+var _was_dead := false
 
 
 static func target_speed(strength: float, sprint: bool) -> float:
@@ -43,7 +63,7 @@ static func gait(speed: float) -> String:
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.35
+	shape.radius = body_radius
 	shape.height = 1.8
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
@@ -56,6 +76,12 @@ func _ready() -> void:
 	_visual.add_child(model)
 	_dress(model)
 	_add_character_lights()
+	var sword := Weapon.attach_sword(model)
+	if sword:
+		_dress(sword)
+		_trail = Trail.new()
+		_trail.sword = sword
+		add_child(_trail)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		push_error("Modelde AnimationPlayer yok")
@@ -107,20 +133,86 @@ func _play(base: String, blend: float) -> void:
 	gait_name = base
 
 
+func facing() -> float:
+	return _visual.rotation.y
+
+
+## kind: "light" veya "heavy". aim: PC'de farenin gösterdiği zemin noktası.
+func attack(kind: String, aim: Vector3 = Vector3.INF) -> void:
+	_aim = aim
+	fighter.request_attack(kind)
+
+
+func dodge() -> void:
+	fighter.request_dodge()
+
+
+func _input_direction() -> Vector3:
+	if move_input.length() < 0.1:
+		return Vector3.ZERO
+	return Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw).normalized()
+
+
+func _nearest_target() -> CharacterBody3D:
+	var best: CharacterBody3D = null
+	var best_distance := AIM_RANGE
+	for candidate in targets:
+		var distance := global_position.distance_to(candidate.global_position)
+		if candidate.fighter.state != &"dead" and distance < best_distance:
+			best = candidate
+			best_distance = distance
+	return best
+
+
+func _face(direction: Vector3) -> void:
+	if Vector2(direction.x, direction.z).length() > 0.05:
+		_visual.rotation.y = atan2(direction.x, direction.z)
+
+
+## Yeni bir eylem başladı: yönünü belirle.
+func _on_action() -> void:
+	var target := _nearest_target()
+	match fighter.state:
+		&"attack", &"block":
+			if _aim != Vector3.INF:
+				_face(_aim - global_position)
+			elif target:
+				_face(target.global_position - global_position)
+			else:
+				_face(_input_direction())
+			_aim = Vector3.INF
+		&"dodge":
+			_dodge_direction = _input_direction()
+			if _dodge_direction == Vector3.ZERO:
+				# Yön verilmediyse rakipten uzağa yuvarlanır.
+				if target:
+					_dodge_direction = (global_position - target.global_position).normalized()
+				else:
+					_dodge_direction = Vector3(sin(facing()), 0.0, cos(facing()))
+			_face(_dodge_direction)
+
+
 func _physics_process(delta: float) -> void:
-	var strength := minf(move_input.length(), 1.0)
-	var direction := Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw).normalized()
-	var wanted := direction * target_speed(strength, sprinting)
-	velocity = velocity.move_toward(wanted, ACCELERATION * delta)
-	velocity.y = 0.0
-	move_and_slide()
-	position.y = 0.0
+	if freeze > 0.0:
+		freeze -= delta
+	else:
+		if fighter.state == &"attack" and move_input.length() > 0.5:
+			fighter.cancel_for_movement()
+		fighter.update(delta)
+	if _was_dead and fighter.state != &"dead":
+		position = spawn
+	_was_dead = fighter.state == &"dead"
+	if fighter.serial != _seen_serial:
+		_seen_serial = fighter.serial
+		_on_action()
 
-	if velocity.length() > 0.2:
-		var heading := atan2(velocity.x, velocity.z)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, heading, 1.0 - exp(-TURN_SPEED * delta))
-
+	_move_body(delta)
+	if _trail:
+		_trail.emitting = fighter.hit_active()
 	if _animation == null:
+		return
+	if _animator.apply(fighter, _animation, freeze > 0.0):
+		gait_name = ""
 		return
 	var real := get_real_velocity()
 	var speed := Vector2(real.x, real.z).length()
@@ -129,3 +221,33 @@ func _physics_process(delta: float) -> void:
 		_play(next, 0.2)
 	var reference: float = CLIP_SPEEDS.get(gait_name, 0.0)
 	_animation.speed_scale = clampf(speed / reference, 0.7, 1.5) if reference > 0.0 else 1.0
+
+
+func _move_body(delta: float) -> void:
+	match fighter.state:
+		&"free":
+			var strength := minf(move_input.length(), 1.0)
+			var wanted := _input_direction() * target_speed(strength, sprinting)
+			velocity = velocity.move_toward(wanted, ACCELERATION * delta)
+		&"attack":
+			var data: Dictionary = Rules.MOVES[fighter.move]
+			var target := _nearest_target()
+			var close := target != null and global_position.distance_to(target.global_position) < 1.3
+			if fighter.time < data["hit_start"] and not close:
+				velocity = Vector3(sin(facing()), 0.0, cos(facing())) * float(data["lunge"])
+			else:
+				velocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)
+		&"dodge":
+			var fade := clampf((Rules.DODGE_TIME - fighter.time) / 0.2, 0.15, 1.0)
+			velocity = _dodge_direction * Rules.DODGE_SPEED * fade
+		_:
+			velocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)
+	if freeze > 0.0:
+		return
+	velocity.y = 0.0
+	move_and_slide()
+	position.y = 0.0
+
+	if fighter.state == &"free" and velocity.length() > 0.2:
+		var heading := atan2(velocity.x, velocity.z)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, heading, 1.0 - exp(-TURN_SPEED * delta))
