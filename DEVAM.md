@@ -1,13 +1,19 @@
 # DEVAM: Dark ARPG proje durumu
 
-Son güncelleme: 28 Aralık 2026.
-Aşama 1, 2 ve 3 kapandı. **Aşama 4 onaylandı (28.12). v0.2.26'da sık takılma büyük ölçüde giderildi (40 ms üstü: dakikada 31 → 7). Kullanıcının kapatma kararı bekleniyor.**
-Aşama 5 onaysız başlamaz.
+Son güncelleme: 28 Aralık 2026, gece.
+Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
+**Aşama 5 (düşman yapay zekâsı) yazıldı ve otomatik denetimden geçti (v0.2.31). Telefonda denenmedi; kullanıcı onayı bekleniyor.**
+Aşama 6 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.27 (APK + Windows ZIP + ekran görüntüleri)
-- A16'da ölçülen son sürüm: v0.2.19 (Orta: 30,0 FPS, en yavaş %1 28,3)
+- Güncel yayın: v0.2.31 (APK + Windows ZIP + ekran görüntüleri)
+- A16'da ölçülen son sürüm: v0.2.26 (Orta, savaş: 29,9 FPS, en yavaş %1 19,7)
+
+## Sıradaki işlem
+1. Kullanıcı v0.2.31'i A16'da dener: "Savaşa gir", sonra rapor ve "GPU ölç" sonucu.
+2. Sonuca göre takılma / GPU süresi / bellek ele alınır (kalite sorulmadan düşürülmez).
+3. Onay gelirse Aşama 6 (sınıflar ve yetenekler).
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
@@ -63,8 +69,27 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Fare/klavye ile saldırı ve düğmeyi basılı tutma otomatik denetimde yok.
 - Kaçınmanın hasar engellemesi yalnız birim testinde denendi, sahne içinde değil.
 
-## Aşama 5 (onaydan sonra)
-- Düşman yapay zekâsı
+## Aşama 5'te yapılanlar (v0.2.31)
+- Küllenmişler (`scripts/enemy/enemy_types.gd`): Sürüklenen (yavaş, pençe), Yağmacı (baltalı, hızlı, yaralanınca bir kez geri çekilir), Tarikatçı (uzaktan ateş topu, yaklaşınca kaçar), Cellat (büyük, ağır darbesi "!!" bloklanamaz)
+- Karar mantığı `brain.gd`: devriye, görme konisi + yakını duyma, tepki süresi, arama, vazgeçme, sıra bekleme; uyarılan yakındakileri uyandırır
+- Sütun ve sandık çevresinden dolaşma (`nav_grid.gd`, A*)
+- 3 dalga (`scripts/game/encounter.gd`): dalga arası +40 can, yenilince aynı dalga, sonunda "ZAFER" ve baştan
+- Aynı anda en çok 2 yakın dövüşçü ve 1 büyücü saldırır
+- Ateş topu kaçınılabilir, bloklanabilir; karşı savunmayla geri döner
+- Dalga düğmesi "Savaşa gir", eski manken "Antrenman mankeni"
+- HUD: düşman can çubukları, dalga sayacı, ekran dışı okları
+- "GPU ölç" düğmesi: savaş durur, özellikler tek tek kapatılıp süre ölçülür (yaklaşık 30 sn)
+- Oyuncu modeli 12 parçadan 5 yüzeye birleştirildi (görünüm aynı)
+- Modeller: `assets/characters/ashen/KAYNAK.md`, balta `assets/weapons/KAYNAK.md` (CC0)
+
+## Aşama 5'te açık kalanlar
+- Telefonda ve Windows'ta denenmedi: FPS, GPU süresi, takılma, bellek, ısınma, zorluk dengesi.
+- Düşmanlar aynı CC0 kıyafet parçalarının renklendirilmiş hâli; özgün canavar tasarımı değil.
+- Yuvarlanarak düşmanların arasından geçme, ateş topundan yuvarlanarak kaçma ve saldırı sırası sınırı sahne denetiminde yok.
+- Ses yok. Boss'lar Aşama 8'de, elementel hasar Aşama 6'da.
+
+## Aşama 4'ten devreden açık konular
+- Birkaç çok uzun kare (206 ms'ye kadar), bellek artışı (645 → 880 MB, nedeni bilinmiyor), GPU ortalaması 29,8 ms / 33 ms.
 
 ## Aşama 1'den açık kalanlar
 - Windows sürümü hiçbir bilgisayarda çalıştırılmadı.

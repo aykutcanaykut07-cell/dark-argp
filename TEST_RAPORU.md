@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.19 (ön sürüm); telefonda Düşük profilde denendi. Aşama 1 A16 testi geçti (v0.1.5); v0.2.8 denendi; v0.2.11 APK'sı telefonda **henüz denenmedi** (seçilen hareket stili v0.2.10'da denendi).
+Güncel yayın: v0.2.31 (ön sürüm); telefonda **henüz denenmedi**. A16'da ölçülen son sürüm v0.2.26.
 
 ## Yapılan kontroller
 
@@ -262,11 +262,24 @@ süresi 33 ms sınırına yakın, bellek artışının nedeni bilinmiyor.
 v0.2.27: uzun karelerin anı, başlangıç/güncel bellek, görüntü belleği ve nesne sayısı rapora
 eklendi. Telefonda denenmedi.
 
+## Aşama 5, v0.2.31 (28.12.2026, GitHub Actions)
+
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 84 geçti (düşman kararları, yol bulma, dalga doğuş yerleri dahil) |
+| Antrenman denetimi (dokunma olayları) | Geçti |
+| Savaş denetimi (ekransız) | Fark etme, yaklaşıp vurma, tek savuruşla iki düşman, ölüm, sütun çevresinden dolaşma, can yenilenmesi, 3 dalga, ateş topu ve karşı savunmayla geri dönmesi, bloklanamayan darbe, yenilince dalganın tazelenmesi, zafer ve baştan başlama, GPU ölçümünün çalışıp rapora yazılması geçti |
+| Ekran görüntüsü (yazılım çizici; FPS anlamsız) | Dört düşman türü ayırt ediliyor; üst üste binen düğme, gizlenen oklar ve ekran dışı kalan uyarı görülüp düzeltildi |
+| APK | 48,7 MB, arşiv sağlam, yalnız arm64, ekran görüntüleri pakette yok |
+
+Ekransız ortamda ekran kartı süresi 0 okunur: GPU ölçümünün yalnız akışı denendi, değerleri denenmedi.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.27 teşhis satırları | Telefonda henüz denenmedi |
+| A16: v0.2.31 dalga savaşı (FPS, takılma, bellek, ısınma) | Telefonda henüz denenmedi |
+| A16: "GPU ölç" dökümü | Telefonda henüz denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
