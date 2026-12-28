@@ -229,11 +229,28 @@ can çubuğuyla çakışan yazı; kopuk savuruş izi.
 
 Telefonda ve Windows'ta **denenmedi**.
 
+## Galaxy A16, v0.2.24, Orta profil, savaş (28.12.2026, kullanıcının raporu)
+30 FPS sınırı, 2340x1080, 3D ölçek 0,75. 133 vuruş yapıldı, 18 vuruş yendi.
+
+| Ölçü | Sonuç | v0.2.19 (savaşsız) |
+|---|---|---|
+| Süre / kare | 291 sn / 8698 | 140 sn / 4202 |
+| Ortalama FPS / en yavaş %1 | 29,9 / **18,8** | 30,0 / 28,3 |
+| 40 / 50 / 70 ms üstü kare | 150 / 37 / 2 (40 ms üstünün 23'ü ilk 30 sn'de) | 0 / 0 / 0 |
+| En uzun kare | 214 ms | 39 ms |
+| GPU (anlık) / çizim çağrısı / bellek | 30,8 ms / 207 / 645 MB | 25,3 ms / 186 / 591 MB |
+
+**Takılma var.** Tahmin (kanıtlanmadı): her vuruşta yeni malzeme ve düğüm üretiliyor,
+kıvılcım gölgelendiricisi serbest kalıp yeniden derleniyordu.
+
+v0.2.26 önlemi: efektler açılışta bir kez kurulup ısıtılıyor ve yeniden kullanılıyor.
+Rapora darbe anındaki takılma sayısı ve ortalama GPU süresi eklendi. **Telefonda doğrulanmadı.**
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: Aşama 4 savaşı (FPS, dokunma, his) | Telefonda henüz denenmedi |
+| A16: v0.2.26 takılma düzeltmesi | Telefonda henüz denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |

@@ -25,6 +25,8 @@ func _ready() -> void:
 	material.albedo_texture = Kit._soft_dot(32)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
+	# Renkler ekranda seçildiği gibi görünsün (aksi halde soluklaşır).
+	material.vertex_color_is_srgb = true
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.11, 0.11)

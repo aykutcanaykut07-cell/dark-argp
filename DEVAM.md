@@ -1,12 +1,12 @@
 # DEVAM: Dark ARPG proje durumu
 
 Son güncelleme: 28 Aralık 2026.
-Aşama 1, 2 ve 3 kapandı. **Aşama 4 onaylandı (28.12), kodlandı ve v0.2.24 olarak derlendi; A16'da henüz denenmedi.**
+Aşama 1, 2 ve 3 kapandı. **Aşama 4 onaylandı (28.12). A16'da v0.2.24 savaşta takıldı (en yavaş %1 18,8); v0.2.26 düzeltme denemesi telefonda denenmeyi bekliyor.**
 Aşama 5 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.24 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.26 (APK + Windows ZIP + ekran görüntüleri)
 - A16'da ölçülen son sürüm: v0.2.19 (Orta: 30,0 FPS, en yavaş %1 28,3)
 
 ## Hareket (kullanıcı kararı)
@@ -53,7 +53,9 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - CI: 56 birim kontrolü; dokunma olaylarıyla savaş denetimi; savaş ekran görüntüleri
 
 ## Aşama 4'te açık kalanlar
-- A16'da FPS, düğme yerleşimi ve savaş hissi denenmedi (istenen ara ölçümler yapılamadı; tek sürümde teslim edildi).
+- Takılma düzeltmesi (efektlerin yeniden kullanımı) telefonda doğrulanmadı.
+- GPU süresi arttı (25,3 → 30,8 ms anlık, bütçe 33); ortalaması ölçülecek. Kalite düşürülmedi.
+- Düğme yerleşimi, savaş hissi ve ısınma hakkında kullanıcı yorumu yok.
 - Ses yok.
 - Elementel hasar ve durum etkileri Aşama 6'ya bırakıldı; boss Aşama 8'de.
 - Kalkan yok (kılıçla blok).

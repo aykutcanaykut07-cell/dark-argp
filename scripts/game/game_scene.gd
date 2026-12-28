@@ -232,7 +232,7 @@ func _report() -> String:
 		"Süre: %.0f sn" % _monitor.elapsed,
 		"Ortalama FPS: %.1f | en yavaş %%1: %.1f" % [_monitor.average_fps(), _monitor.low_fps()],
 		_monitor.spike_text(),
-		"Darbe anında >40 ms: %d (sürenin %%%.0f'i darbe anı)" % [
+		"Darbe anında >40 ms: %d | darbe anlarının süredeki payı: %%%.0f" % [
 			_impact_spikes, 100.0 * _impact_time / maxf(_monitor.elapsed, 0.001),
 		],
 		"GPU ortalama %.1f ms (en yüksek %.1f) | çizim çağrısı: %d" % [
