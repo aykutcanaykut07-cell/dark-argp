@@ -58,6 +58,10 @@ const DODGE_SAFE_FROM := 0.04
 const DODGE_SAFE_TO := 0.45
 const DODGE_SPEED := 8.0
 const HURT_TIME := 0.45
+## Oyuncu daha çabuk toparlanır: düşmanların arasından kaçabilsin.
+const PLAYER_HURT_TIME := 0.3
+## Hareketle kesilen kombo bu süre içinde kaldığı yerden sürer.
+const CHAIN_MEMORY := 0.5
 const RESPAWN_TIME := 3.5
 const STAMINA_REGEN := 32.0
 const STAMINA_REGEN_BLOCKING := 8.0

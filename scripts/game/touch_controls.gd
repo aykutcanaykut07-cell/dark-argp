@@ -104,8 +104,25 @@ func _press(finger: int, at: Vector2) -> void:
 	queue_redraw()
 
 
+## Parmağı kaldırmadan Saldır'dan Blok'a kaydırmak hemen blok yapar; geri kaydırınca saldırır.
+func _slide(finger: int, at: Vector2) -> void:
+	var kind := _button_at(at)
+	var current: String = _held[finger]
+	if kind == "block" and current != "block":
+		_held[finger] = kind
+	elif current == "block" and (kind == "light" or kind == "heavy"):
+		_held[finger] = kind
+		action_pressed.emit(kind)
+	else:
+		return
+	_update_held()
+	queue_redraw()
+
+
 func _drag(finger: int, at: Vector2) -> void:
-	if finger == _stick_finger:
+	if _held.has(finger):
+		_slide(finger, at)
+	elif finger == _stick_finger:
 		move = stick_value(at - _origin, RADIUS)
 		queue_redraw()
 	elif _fingers.has(finger):

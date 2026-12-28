@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_attacks()
 	_test_defense()
 	_test_hit_math()
+	_test_quick_reactions()
 	_test_enemy_rules()
 	_test_brain()
 	_test_paths()
@@ -310,3 +311,41 @@ func _test_waves() -> void:
 		# Devriye payıyla birlikte başlangıçta oyuncuyu göremeyecek kadar uzakta.
 		calm = calm and Vector2(entry[1], entry[2]).length() > float(Types.DATA[entry[0]]["sight"]) + 2.5
 	check(calm, "ilk dalga basta oyuncuyu gormuyor")
+
+
+func _test_quick_reactions() -> void:
+	var fighter := Fighter.new()
+	fighter.request_attack("heavy")
+	_advance(fighter, 0.1)
+	fighter.set_block(true)
+	check(fighter.state == &"block", "blok saldiriyi hemen keser")
+	check(fighter.receive(20.0, true) == "parried", "saldirirken basilan blok karsi savunma verebilir")
+	fighter.set_block(false)
+	_advance(fighter, 0.6)
+	fighter.set_block(true)
+	_advance(fighter, 0.1)
+	fighter.request_attack("light")
+	fighter.set_block(true)
+	check(fighter.state == &"attack", "blok basiliyken saldiri yapilabilir")
+
+	fighter = Fighter.new()
+	fighter.request_attack("light")
+	_advance(fighter, 0.42)
+	fighter.cancel_for_movement()
+	check(fighter.state == &"free", "vurustan hemen sonra kacilabilir")
+	_advance(fighter, 0.2)
+	fighter.request_attack("light")
+	check(fighter.move == "light2", "kacarken kombo hatirlanir")
+	_advance(fighter, 0.5)
+	fighter.cancel_for_movement()
+	_advance(fighter, 0.7)
+	fighter.request_attack("light")
+	check(fighter.move == "light1", "uzun sure sonra kombo bastan")
+
+	fighter = Fighter.new()
+	fighter.hurt_time = Rules.PLAYER_HURT_TIME
+	fighter.receive(10.0, true)
+	fighter.request_dodge()
+	check(fighter.state == &"hurt", "darbe sirasinda yuvarlanma bekler")
+	_advance(fighter, Rules.PLAYER_HURT_TIME + 0.05)
+	check(fighter.state == &"dodge", "toparlaninca yuvarlanir")

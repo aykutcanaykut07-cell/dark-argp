@@ -230,6 +230,7 @@ func _process(delta: float) -> void:
 
 	var keys := _keyboard()
 	player.move_input = keys if keys != Vector2.ZERO else touch.move
+	player.attack_held = touch.light_held
 	player.sprinting = touch.sprint or Input.is_physical_key_pressed(KEY_SHIFT)
 	player.fighter.set_block(touch.block or Input.is_physical_key_pressed(KEY_Q))
 	if touch.light_held and player.fighter.ready_for_attack():

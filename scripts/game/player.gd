@@ -24,6 +24,8 @@ const BODY_MASK := 1 | 4
 
 ## Ekran düzlemi: x sağ, y aşağı. Uzunluk 0..1.
 var move_input := Vector2.ZERO
+## Saldır basılıyken hareket komboyu kesmez.
+var attack_held := false
 var sprinting := false
 var camera_yaw := 0.0
 var gait_name := ""
@@ -66,6 +68,7 @@ static func gait(speed: float) -> String:
 
 
 func _ready() -> void:
+	fighter.hurt_time = Rules.PLAYER_HURT_TIME
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var shape := CapsuleShape3D.new()
 	collision_layer = BODY_LAYER
@@ -208,7 +211,7 @@ func _physics_process(delta: float) -> void:
 	if freeze > 0.0:
 		freeze -= delta
 	else:
-		if fighter.state == &"attack" and move_input.length() > 0.5:
+		if fighter.state == &"attack" and move_input.length() > 0.5 and not attack_held:
 			fighter.cancel_for_movement()
 		fighter.update(delta)
 	if _was_dead and fighter.state != &"dead":

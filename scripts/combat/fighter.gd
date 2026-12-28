@@ -18,11 +18,15 @@ var block_held := false
 var counter_left := 0.0
 ## Düşmanlar yeniden doğmaz.
 var respawns := true
+## Darbe alınca sersemleme süresi.
+var hurt_time := Rules.HURT_TIME
 
 var _queued := ""
 var _rest := 99.0
 var _since_block := 99.0
 var _hurt_time := Rules.HURT_TIME
+var _chain := ""
+var _chain_left := 0.0
 
 
 func _init(health_points: float = 100.0) -> void:
@@ -51,6 +55,7 @@ func start_move(id: String) -> bool:
 	move = id
 	swing += 1
 	_queued = ""
+	_chain_left = 0.0
 	_enter(&"attack")
 	return true
 
@@ -59,13 +64,15 @@ func _move() -> Dictionary:
 	return Rules.MOVES[move]
 
 
-## Saldırının toparlanması hareketle erken kesilebilir.
+## Vuruş indikten kısa süre sonra hareketle kesilir: vur-kaç yapılabilir.
 func cancel_for_movement() -> void:
 	if state != &"attack" or _queued != "":
 		return
 	var data := _move()
-	var from: float = data["chain_from"] + 0.15 if data["chain_from"] < 10.0 else data["hit_end"] + 0.3
+	var from: float = data["chain_from"] if data["chain_from"] < 10.0 else data["hit_end"] + 0.12
 	if time >= from:
+		_chain = data["next"]
+		_chain_left = Rules.CHAIN_MEMORY if move != "heavy" else 0.0
 		_enter(&"free")
 
 
@@ -80,6 +87,7 @@ func revive() -> void:
 	stamina = max_stamina
 	counter_left = 0.0
 	_queued = ""
+	_chain_left = 0.0
 	_enter(&"free")
 
 
@@ -92,7 +100,8 @@ func request_attack(kind: String) -> void:
 		start_move("counter")
 		return
 	if state == &"free" or state == &"block":
-		start_move("light1" if kind == "light" else "heavy")
+		var first := _chain if _chain_left > 0.0 else "light1"
+		start_move(first if kind == "light" else "heavy")
 	elif state == &"attack" and time >= _move()["chain_from"]:
 		start_move(_move()["next"] if kind == "light" else "heavy")
 	else:
@@ -100,7 +109,11 @@ func request_attack(kind: String) -> void:
 
 
 func request_dodge() -> void:
-	if state == &"dead" or state == &"hurt" or state == &"dodge":
+	if state == &"dead" or state == &"dodge":
+		return
+	# Darbe sırasında basılan yuvarlanma kaybolmaz; toparlanınca yapılır.
+	if state == &"hurt":
+		_queued = "dodge"
 		return
 	# Vuruş anı bitmeden saldırı yarıda kesilmez; istek bekletilir.
 	if state == &"attack" and time < _move()["hit_end"]:
@@ -112,7 +125,12 @@ func request_dodge() -> void:
 
 
 func set_block(held: bool) -> void:
+	var pressed := held and not block_held
 	block_held = held
+	# Blok tuşuna basmak saldırıyı hangi anda olursa olsun keser.
+	if pressed and state == &"attack":
+		_queued = ""
+		_start_block()
 
 
 func _start_block() -> void:
@@ -136,7 +154,8 @@ func winding_up() -> bool:
 func stagger(seconds: float) -> void:
 	if state == &"dead":
 		return
-	_queued = ""
+	if _queued != "dodge":
+		_queued = ""
 	_hurt_time = seconds
 	_enter(&"hurt")
 
@@ -164,7 +183,7 @@ func receive(amount: float, from_front: bool, interrupts: bool = true, blockable
 		_enter(&"dead")
 		return "dead"
 	if interrupts:
-		stagger(Rules.HURT_TIME)
+		stagger(hurt_time)
 	return "hit"
 
 
@@ -172,6 +191,7 @@ func update(delta: float) -> void:
 	time += delta
 	_rest += delta
 	counter_left = maxf(counter_left - delta, 0.0)
+	_chain_left = maxf(_chain_left - delta, 0.0)
 	if state != &"block":
 		_since_block += delta
 	if _rest >= Rules.STAMINA_DELAY:
@@ -207,8 +227,12 @@ func update(delta: float) -> void:
 				_enter(&"free")
 		&"hurt":
 			if time >= _hurt_time:
-				_hurt_time = Rules.HURT_TIME
+				_hurt_time = hurt_time
+				var queued := _queued
+				_queued = ""
 				_enter(&"free")
+				if queued == "dodge":
+					request_dodge()
 		&"dead":
 			if respawns and time >= Rules.RESPAWN_TIME:
 				health = max_health
