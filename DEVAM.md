@@ -2,18 +2,17 @@
 
 Son güncelleme: 28 Aralık 2026, gece.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
-**Aşama 5 (düşman yapay zekâsı) yazıldı ve otomatik denetimden geçti (v0.2.31). Telefonda denenmedi; kullanıcı onayı bekleniyor.**
+**Aşama 5: v0.2.31 A16'da denendi (30,0 FPS, %1 25,8). Kullanıcı isteğiyle anında blok ve vur-kaç düzeltildi (v0.2.33); denemesi ve onayı bekleniyor.**
 Aşama 6 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.31 (APK + Windows ZIP + ekran görüntüleri)
-- A16'da ölçülen son sürüm: v0.2.26 (Orta, savaş: 29,9 FPS, en yavaş %1 19,7)
+- Güncel yayın: v0.2.33 (APK + Windows ZIP + ekran görüntüleri)
+- A16'da ölçülen son sürüm: v0.2.31 (Orta, dalga savaşı: 30,0 FPS, en yavaş %1 25,8, GPU 28,5 ms)
 
 ## Sıradaki işlem
-1. Kullanıcı v0.2.31'i A16'da dener: "Savaşa gir", sonra rapor ve "GPU ölç" sonucu.
-2. Sonuca göre takılma / GPU süresi / bellek ele alınır (kalite sorulmadan düşürülmez).
-3. Onay gelirse Aşama 6 (sınıflar ve yetenekler).
+1. Kullanıcı v0.2.33'te vur-kaç ve blok hissini dener.
+2. Onay gelirse Aşama 6 (sınıflar ve yetenekler).
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
@@ -82,14 +81,21 @@ Yürü + Koş seçeneği denendi, beğenilmedi, kaldırıldı.
 - Oyuncu modeli 12 parçadan 5 yüzeye birleştirildi (görünüm aynı)
 - Modeller: `assets/characters/ashen/KAYNAK.md`, balta `assets/weapons/KAYNAK.md` (CC0)
 
+## v0.2.33 (kullanıcı isteği)
+- Blok tuşu saldırıyı her an keser; parmağı Saldır'dan Blok'a kaydırmak da olur.
+- Joystick saldırıyı vuruştan hemen sonra keser (hafif: 0,40 / 0,48 sn); kombo 0,5 sn hatırlanır. Saldır basılıyken kesmez.
+- Darbe sırasında basılan yuvarlanma kaybolmaz; oyuncunun sersemlemesi 0,45 → 0,30 sn.
+
 ## Aşama 5'te açık kalanlar
-- Telefonda ve Windows'ta denenmedi: FPS, GPU süresi, takılma, bellek, ısınma, zorluk dengesi.
+- Zorluk dengesi ve uzun süreli ısınma belirsiz; Windows'ta denenmedi.
 - Düşmanlar aynı CC0 kıyafet parçalarının renklendirilmiş hâli; özgün canavar tasarımı değil.
 - Yuvarlanarak düşmanların arasından geçme, ateş topundan yuvarlanarak kaçma ve saldırı sırası sınırı sahne denetiminde yok.
 - Ses yok. Boss'lar Aşama 8'de, elementel hasar Aşama 6'da.
 
-## Aşama 4'ten devreden açık konular
-- Birkaç çok uzun kare (206 ms'ye kadar), bellek artışı (645 → 880 MB, nedeni bilinmiyor), GPU ortalaması 29,8 ms / 33 ms.
+## Performans notları
+- v0.2.31'de çok uzun kare görülmedi (en uzun 58 ms).
+- Bellek başta 901 MB (önceki sürümlerden yüksek, nedeni bilinmiyor), 2 dakikada +39 MB.
+- GPU 28,5 ms / 33 ms; en büyük kalem meşaleler (kapatınca 29,5 → 21,8). Kalite düşürülmedi.
 
 ## Aşama 1'den açık kalanlar
 - Windows sürümü hiçbir bilgisayarda çalıştırılmadı.

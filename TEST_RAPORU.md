@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.31 (ön sürüm); telefonda **henüz denenmedi**. A16'da ölçülen son sürüm v0.2.26.
+Güncel yayın: v0.2.33 (ön sürüm); telefonda henüz denenmedi. A16'da ölçülen son sürüm v0.2.31.
 
 ## Yapılan kontroller
 
@@ -274,12 +274,37 @@ eklendi. Telefonda denenmedi.
 
 Ekransız ortamda ekran kartı süresi 0 okunur: GPU ölçümünün yalnız akışı denendi, değerleri denenmedi.
 
+## Galaxy A16, v0.2.31, Orta profil, dalga savaşı (28.12.2026, kullanıcının raporu)
+30 FPS sınırı, 2340x1080, 3D ölçek 0,75. 3. dalgaya ulaşıldı; 61 vuruş, 10 öldürme, 12 vuruş yendi.
+
+| Ölçü | Sonuç |
+|---|---|
+| Süre / kare | 124 sn / 3715 |
+| Ortalama FPS / en yavaş %1 | 30,0 / 25,8 |
+| 40 / 50 / 70 ms üstü kare, en uzun | 9 / 1 / 0, 58 ms |
+| GPU ortalama (en yüksek) / çizim çağrısı | 28,5 ms (38,9) / 229 |
+| Bellek başta / sonda / görüntü belleği | 901 / 940 MB / 244 MB |
+
+Ekran kartı dökümü (ms): taban 29,5; ay gölgesi kapalı 26,2; parlama kapalı 26,9;
+meşaleler kapalı 21,8; karakter ışıkları kapalı 26,7; karakterler gizli 25,4; korlar kapalı 27,9;
+3D ölçek 0,65 25,4. En büyük tek kalem meşale ışıkları. Ayar değiştirilmedi.
+
+Kullanıcı: vur-kaç çok zor; saldırırken hemen blok yapabilmek istiyor.
+
+## v0.2.33 (28.12.2026, GitHub Actions): tepki değişiklikleri
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 92 geçti |
+| Sahne denetimi | Saldırırken blok (düğme ve kaydırma), vuruştan sonra joystick ile kaçış, savaş denetimi geçti |
+
+Telefonda **denenmedi**: hissin düzelip düzelmediği bilinmiyor.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.31 dalga savaşı (FPS, takılma, bellek, ısınma) | Telefonda henüz denenmedi |
-| A16: "GPU ölç" dökümü | Telefonda henüz denenmedi |
+| A16: v0.2.33 vur-kaç ve blok hissi | Telefonda henüz denenmedi |
+| A16: dalga savaşında 5 dakikadan uzun ısınma | Denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
