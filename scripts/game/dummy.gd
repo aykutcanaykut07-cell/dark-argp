@@ -55,7 +55,7 @@ func _ready() -> void:
 	_animation = model.find_children("*", "AnimationPlayer", true, false)[0]
 	_idle()
 
-	_warning = _label(2.65, 110, Color(1.0, 0.25, 0.15))
+	_warning = _label(2.45, 110, Color(1.0, 0.25, 0.15))
 	_warning.text = "!"
 
 

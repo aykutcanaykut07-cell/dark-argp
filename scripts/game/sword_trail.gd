@@ -2,12 +2,17 @@ extends MeshInstance3D
 ## Savuruş sırasında kılıcın arkasında kalan ışık izi.
 
 const LIFE := 0.14
+## Hızlı savuruşta köşeli görünmemesi için iki kare arası bölünür.
+const STEPS := 4
 
 var sword: Node3D
 var emitting := false
 
 var _points: Array = []
 var _ribbon := ImmediateMesh.new()
+var _previous := Transform3D.IDENTITY
+var _was_emitting := false
+var _delta := 0.0
 
 
 func _ready() -> void:
@@ -22,16 +27,28 @@ func _ready() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = true
 	material_override = material
+	# Kılıcın kemiği karenin sonunda güncellenir; çizimden hemen önce okunur.
+	RenderingServer.frame_pre_draw.connect(_rebuild)
 
 
 func _process(delta: float) -> void:
+	_delta += delta
+
+
+func _rebuild() -> void:
 	for point in _points:
-		point[2] += delta
+		point[2] += _delta
+	_delta = 0.0
 	while not _points.is_empty() and _points[0][2] > LIFE:
 		_points.pop_front()
 	if emitting and sword:
-		var grip := sword.global_transform
-		_points.append([grip * Vector3(0, 0.25, 0), grip * Vector3(0, 0.84, 0), 0.0])
+		var now := sword.global_transform.orthonormalized()
+		var steps := STEPS if _was_emitting else 1
+		for i in range(1, steps + 1):
+			var grip := _previous.interpolate_with(now, float(i) / steps) if _was_emitting else now
+			_points.append([grip * Vector3(0, 0.25, 0), grip * Vector3(0, 0.84, 0), 0.0])
+		_previous = now
+	_was_emitting = emitting
 	_ribbon.clear_surfaces()
 	if _points.size() < 2:
 		return

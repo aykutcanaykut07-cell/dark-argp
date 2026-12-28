@@ -50,7 +50,7 @@ func _resolve(attacker: CharacterBody3D, victim: CharacterBody3D) -> void:
 	# Hedef kendi saldırısını hafif vuruşla yarıda kesmez: karşılıklı okuma gerekir.
 	var interrupts: bool = victim == player or victim.fighter.state != &"attack" or fighter.move in ["heavy", "counter", "light3"]
 	var result: String = victim.fighter.receive(roll["amount"], front, interrupts)
-	var above := to + Vector3(0, 1.9, 0)
+	var above := to + Vector3(0, 1.6, 0)
 	var heavy: bool = fighter.move in ["heavy", "counter", "light3"]
 	match result:
 		"dodged":

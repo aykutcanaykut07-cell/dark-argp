@@ -21,6 +21,20 @@ static func attach_sword(model: Node) -> Node3D:
 		# Kabza avucun içine gelsin; kılıç parmaklar yönünde uzanır.
 		sword.position = Vector3(-0.01, 0.07, 0.0)
 		holder.add_child(sword)
+		_metal(sword)
 		return sword
 	push_error("Sağ el kemiği bulunamadı")
 	return null
+
+
+## Modeldeki köşe renkleri paketin kendi boyama gölgelendiricisi içindir; burada kılıcı
+## turuncuya boyadıkları için kapatılır.
+static func _metal(sword: Node) -> void:
+	for node in sword.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(surface).duplicate() as StandardMaterial3D
+			material.vertex_color_use_as_albedo = false
+			material.metallic = 0.55
+			material.roughness = 0.35
+			mesh.set_surface_override_material(surface, material)
