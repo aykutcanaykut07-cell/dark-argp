@@ -246,11 +246,27 @@ kıvılcım gölgelendiricisi serbest kalıp yeniden derleniyordu.
 v0.2.26 önlemi: efektler açılışta bir kez kurulup ısıtılıyor ve yeniden kullanılıyor.
 Rapora darbe anındaki takılma sayısı ve ortalama GPU süresi eklendi. **Telefonda doğrulanmadı.**
 
+## Galaxy A16, v0.2.26, Orta profil, savaş (28.12.2026, kullanıcının raporu)
+54 vuruş yapıldı, 10 vuruş yendi.
+
+| Ölçü | v0.2.24 (291 sn) | v0.2.26 (141 sn) |
+|---|---|---|
+| Ortalama FPS / en yavaş %1 | 29,9 / 18,8 | 29,9 / 19,7 |
+| 40 ms üstü kare | 150 (dakikada 31) | 17 (dakikada 7); 5'i darbe anında |
+| 70 ms üstü kare / en uzun | 2 / 214 ms | 4 / 206 ms |
+| GPU / çizim çağrısı / bellek | 30,8 ms (anlık) / 207 / 645 MB | 29,8 ms (ortalama, en yüksek 85,2) / 206 / 880 MB |
+
+Sık takılma büyük ölçüde giderildi. Açık: birkaç çok uzun kare (neden bilinmiyor), GPU
+süresi 33 ms sınırına yakın, bellek artışının nedeni bilinmiyor.
+
+v0.2.27: uzun karelerin anı, başlangıç/güncel bellek, görüntü belleği ve nesne sayısı rapora
+eklendi. Telefonda denenmedi.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
-| A16: v0.2.26 takılma düzeltmesi | Telefonda henüz denenmedi |
+| A16: v0.2.27 teşhis satırları | Telefonda henüz denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
