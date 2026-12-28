@@ -123,6 +123,7 @@ func _test_attacks() -> void:
 	check(fighter.move == "light3", "kombo ucuncu vurus")
 	_advance(fighter, 1.2)
 	check(fighter.state == &"free", "kombo sonunda serbest")
+	fighter = Fighter.new()
 	fighter.request_attack("heavy")
 	check(fighter.move == "heavy" and is_equal_approx(fighter.stamina, 100.0 - 22.0), "agir saldiri dayaniklilik harciyor")
 	fighter.cancel_for_movement()
