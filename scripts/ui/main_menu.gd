@@ -1,6 +1,7 @@
 extends Control
 ## Dokunmatik ana menü.
 
+const GameScene := preload("res://scripts/game/game_scene.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 
 var _profile_button: Button
@@ -22,8 +23,9 @@ func _ready() -> void:
 	center.add_child(box)
 
 	_label(box, "DARK ARPG", 56)
-	_label(box, "Aşama 4 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
-	_button(box, "Hareket alanına gir", _play)
+	_label(box, "Aşama 5 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_button(box, "Savaşa gir", _play.bind(false))
+	_button(box, "Antrenman mankeni", _play.bind(true))
 	_button(box, "Grafik testini başlat", _start)
 	_profile_button = _button(box, "", _cycle_profile)
 	_limit_button = _button(box, "", _cycle_limit)
@@ -34,7 +36,9 @@ func _ready() -> void:
 	if arguments.has("--smoke"):
 		_start.call_deferred()
 	elif arguments.has("--smoke-game") or arguments.has("--shot"):
-		_play.call_deferred()
+		_play.call_deferred(true)
+	elif arguments.has("--smoke-battle") or arguments.has("--shot-battle"):
+		_play.call_deferred(false)
 
 
 func _notification(what: int) -> void:
@@ -60,8 +64,9 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 	return button
 
 
-func _play() -> void:
-	AppLog.info("Hareket alanı açılıyor")
+func _play(training: bool) -> void:
+	AppLog.info("Antrenman açılıyor" if training else "Savaş açılıyor")
+	GameScene.training = training
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 

@@ -63,10 +63,10 @@ func _ready() -> void:
 
 ## Kullanılan bütün yazı boyutları ve harfler açılışta bir kez çizilir.
 func warm_up(at: Vector3) -> void:
-	var sizes := [40, 48, 60, 84]
+	var sizes := [40, 48, 60, 84, 110]
 	for i in sizes.size():
 		var label := _labels[i]
-		label.text = "0123456789!- KAÇINDIN BLOK KARŞI SAVUNMA"
+		label.text = "0123456789!!- KAÇINDIN BLOK KARŞI SAVUNMA"
 		label.font_size = sizes[i]
 		label.modulate = Color(1, 1, 1, 0.01)
 		label.outline_modulate = Color(0, 0, 0, 0.01)

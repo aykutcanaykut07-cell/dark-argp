@@ -18,6 +18,9 @@ const TURN_SPEED := 12.0
 const CLIP_SPEEDS := {"Walk": 1.25, "Jog_Fwd": 3.8, "Sprint": 6.2}
 ## Yalnızca karakteri aydınlatan ışıkların katmanı.
 const CHARACTER_LAYER := 2
+## Çarpışma katmanları: 1 oda, 2 oyuncu, 3 düşman.
+const BODY_LAYER := 2
+const BODY_MASK := 1 | 4
 
 ## Ekran düzlemi: x sağ, y aşağı. Uzunluk 0..1.
 var move_input := Vector2.ZERO
@@ -29,6 +32,8 @@ var fighter := Fighter.new(100.0)
 var targets: Array[CharacterBody3D] = []
 var spawn := Vector3.ZERO
 var struck_swing := -1
+## Bu savuruşta vurulanlar.
+var struck := {}
 var freeze := 0.0
 const body_radius := 0.35
 
@@ -63,6 +68,8 @@ static func gait(speed: float) -> String:
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var shape := CapsuleShape3D.new()
+	collision_layer = BODY_LAYER
+	collision_mask = BODY_MASK
 	shape.radius = body_radius
 	shape.height = 1.8
 	var collider := CollisionShape3D.new()
@@ -155,12 +162,12 @@ func _input_direction() -> Vector3:
 	return Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw).normalized()
 
 
-func _nearest_target() -> CharacterBody3D:
+func _nearest_target(reach: float = AIM_RANGE) -> CharacterBody3D:
 	var best: CharacterBody3D = null
-	var best_distance := AIM_RANGE
+	var best_distance := reach
 	for candidate in targets:
 		var distance := global_position.distance_to(candidate.global_position)
-		if candidate.fighter.state != &"dead" and distance < best_distance:
+		if candidate.alive() and distance < best_distance:
 			best = candidate
 			best_distance = distance
 	return best
@@ -174,6 +181,9 @@ func _face(direction: Vector3) -> void:
 ## Yeni bir eylem başladı: yönünü belirle.
 func _on_action() -> void:
 	var target := _nearest_target()
+	# Blok, yakında rakip yoksa uzaktaki büyücüye döner.
+	if fighter.state == &"block" and target == null:
+		target = _nearest_target(12.0)
 	match fighter.state:
 		&"attack", &"block":
 			if _aim != Vector3.INF:
@@ -247,6 +257,8 @@ func _move_body(delta: float) -> void:
 	if freeze > 0.0:
 		return
 	velocity.y = 0.0
+	# Yuvarlanırken düşmanların arasından geçilir.
+	collision_mask = 1 if fighter.state == &"dodge" else BODY_MASK
 	move_and_slide()
 	position.y = 0.0
 

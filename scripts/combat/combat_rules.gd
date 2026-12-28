@@ -23,6 +23,27 @@ const MOVES := {
 	"dummy": {"clip": "Sword_Attack", "rec": "", "speed": 0.62, "swing": 2.45,
 		"hit_start": 0.60, "hit_end": 0.80, "chain_from": 99.0, "end": 1.7, "damage": 18.0,
 		"range": 2.5, "arc": 100.0, "stamina": 0.0, "lunge": 0.0, "next": "dummy"},
+	# Düşman saldırıları: hazırlık süresi oyuncunun okuyabileceği kadar uzundur.
+	"claw": {"clip": "Zombie_Scratch", "rec": "", "speed": 1.0, "swing": 1.8,
+		"hit_start": 0.56, "hit_end": 0.72, "chain_from": 99.0, "end": 1.45, "damage": 8.0,
+		"range": 1.6, "arc": 110.0, "stamina": 0.0, "lunge": 0.8, "next": "claw"},
+	"cleaver": {"clip": "Sword_Attack", "rec": "", "speed": 0.8, "swing": 1.9,
+		"hit_start": 0.44, "hit_end": 0.62, "chain_from": 99.0, "end": 1.6, "damage": 15.0,
+		"range": 2.1, "arc": 100.0, "stamina": 0.0, "lunge": 1.5, "next": "cleaver"},
+	"hook": {"clip": "Melee_Hook", "rec": "Melee_Hook_Rec", "speed": 0.5, "swing": 0.93,
+		"hit_start": 0.36, "hit_end": 0.56, "chain_from": 99.0, "end": 1.6, "damage": 11.0,
+		"range": 2.0, "arc": 140.0, "stamina": 0.0, "lunge": 1.5, "next": "hook"},
+	"cleave": {"clip": "Melee_Hook", "rec": "Melee_Hook_Rec", "speed": 0.42, "swing": 1.11,
+		"hit_start": 0.46, "hit_end": 0.66, "chain_from": 99.0, "end": 2.0, "damage": 22.0,
+		"range": 2.8, "arc": 160.0, "stamina": 0.0, "lunge": 1.2, "next": "cleave"},
+	# Celladın ağır darbesi bloklanamaz: kaçınmak gerekir.
+	"smash": {"clip": "Sword_Attack", "rec": "", "speed": 0.5, "swing": 3.06,
+		"hit_start": 0.76, "hit_end": 0.96, "chain_from": 99.0, "end": 2.5, "damage": 36.0,
+		"range": 2.9, "arc": 90.0, "stamina": 0.0, "lunge": 1.0, "next": "smash", "blockable": false},
+	# Vuruş yerine ateş topu fırlatır.
+	"cast": {"clip": "Spell_Simple_Enter", "rec": "Spell_Simple_Shoot", "speed": 0.6, "swing": 0.88,
+		"hit_start": 0.95, "hit_end": 1.05, "chain_from": 99.0, "end": 1.7, "damage": 13.0,
+		"range": 0.0, "arc": 0.0, "stamina": 0.0, "lunge": 0.0, "next": "cast", "projectile": true},
 }
 
 const PARRY_WINDOW := 0.22

@@ -1,10 +1,11 @@
 extends Control
-## Oyuncunun can ve dayanıklılık çubukları, hedefin can çubuğu.
+## Can ve dayanıklılık çubukları, düşman can çubukları, dalga bilgisi ve ekran dışı okları.
 
 const WIDTH := 420.0
 
 var fighter: RefCounted
-var dummy: Node3D
+var targets: Array[CharacterBody3D] = []
+var encounter: Node
 var camera: Camera3D
 
 
@@ -23,26 +24,56 @@ func _draw() -> void:
 	var screen := get_viewport_rect().size
 	# Üst orta: sol üstteki yazı ve düğmelerle çakışmaz.
 	var left := maxf((screen.x - WIDTH) / 2.0, 520.0)
+	_draw_enemies(screen)
 	_bar(Vector2(left, 20.0), WIDTH, 22.0, fighter.health / fighter.max_health, Color(0.72, 0.1, 0.1))
 	_bar(Vector2(left, 48.0), WIDTH, 12.0, fighter.stamina / fighter.max_stamina, Color(0.35, 0.65, 0.3))
-	_draw_dummy_bar()
-	var font := get_theme_default_font()
+	if encounter:
+		_text(Vector2(left, 88.0), WIDTH, "Dalga %d / %d   Kalan: %d" % [
+			encounter.wave + 1, encounter.WAVES.size(), encounter.alive_count(),
+		], 24, Color(0.9, 0.82, 0.65))
 	if fighter.state == &"dead":
-		draw_string_outline(font, Vector2(0, screen.y * 0.45), "YENİLDİN", HORIZONTAL_ALIGNMENT_CENTER, screen.x, 72, 12, Color.BLACK)
-		draw_string(font, Vector2(0, screen.y * 0.45), "YENİLDİN", HORIZONTAL_ALIGNMENT_CENTER, screen.x, 72, Color(0.85, 0.15, 0.1))
-	elif fighter.counter_left > 0.0:
-		draw_string_outline(font, Vector2(left, 96.0), "Saldır: karşı saldırı!", HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 30, 8, Color.BLACK)
-		draw_string(font, Vector2(left, 96.0), "Saldır: karşı saldırı!", HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 30, Color(1.0, 0.85, 0.3))
+		_text(Vector2(0, screen.y * 0.45), screen.x, "YENİLDİN", 72, Color(0.85, 0.15, 0.1))
+	else:
+		if encounter and encounter.message != "":
+			_text(Vector2(0, screen.y * 0.3), screen.x, encounter.message, 56, Color(0.95, 0.8, 0.45))
+		if fighter.counter_left > 0.0:
+			_text(Vector2(left, 122.0), WIDTH, "Saldır: karşı saldırı!", 30, Color(1.0, 0.85, 0.3))
 
 
-func _draw_dummy_bar() -> void:
-	if dummy == null or dummy.fighter.state == &"dead":
-		return
-	var head := dummy.global_position + Vector3(0, 2.2, 0)
-	if camera.is_position_behind(head):
-		return
-	var at := camera.unproject_position(head) - Vector2(70.0, 0.0)
-	_bar(at, 140.0, 12.0, dummy.fighter.health / dummy.fighter.max_health, Color(0.8, 0.45, 0.15))
+func _text(at: Vector2, width: float, text: String, size_px: int, color: Color) -> void:
+	var font := get_theme_default_font()
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size_px, 10, Color.BLACK)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size_px, color)
+
+
+func _draw_enemies(screen: Vector2) -> void:
+	for target in targets:
+		if not target.alive():
+			continue
+		var head := target.global_position + Vector3(0, 2.2 * _size_of(target), 0)
+		var behind := camera.is_position_behind(head)
+		var at := camera.unproject_position(head)
+		if behind or not Rect2(Vector2.ZERO, screen).has_point(at):
+			_draw_arrow(screen, at if not behind else screen - at)
+			continue
+		var width := 140.0 * _size_of(target)
+		_bar(at - Vector2(width / 2.0, 0.0), width, 10.0, target.fighter.health / target.fighter.max_health,
+			Color(0.8, 0.45, 0.15))
+
+
+func _size_of(target: CharacterBody3D) -> float:
+	return target.body_radius / 0.4 if encounter else 1.0
+
+
+## Ekran dışındaki düşmanın yönü.
+func _draw_arrow(screen: Vector2, toward: Vector2) -> void:
+	var center := screen / 2.0
+	var direction := (toward - center).normalized()
+	var reach := minf((center.x - 34.0) / maxf(absf(direction.x), 0.001), (center.y - 34.0) / maxf(absf(direction.y), 0.001))
+	var tip := center + direction * reach
+	var side := direction.orthogonal() * 13.0
+	draw_colored_polygon(PackedVector2Array([tip, tip - direction * 26.0 + side, tip - direction * 26.0 - side]),
+		Color(0.85, 0.18, 0.12, 0.8))
 
 
 func _bar(at: Vector2, width: float, height: float, ratio: float, color: Color) -> void:

@@ -17,6 +17,7 @@ const body_radius := 0.45
 var fighter := Fighter.new(240.0)
 var target: Node3D
 var struck_swing := -1
+var active := true
 var freeze := 0.0
 ## Testlerde vuruşları kapatmak için.
 var passive := false
@@ -39,6 +40,8 @@ func _ready() -> void:
 	collider.position.y = 0.9
 	add_child(collider)
 	_collider = collider
+	collision_layer = 4
+	collision_mask = 1
 
 	_visual = Node3D.new()
 	add_child(_visual)
@@ -76,6 +79,15 @@ func _label(height: float, size: int, color: Color) -> Label3D:
 
 func facing() -> float:
 	return _visual.rotation.y
+
+
+func alive() -> bool:
+	return fighter.state != &"dead"
+
+
+## Kendi saldırısını hafif vuruşla yarıda kesmez: karşılıklı okuma gerekir.
+func resists(move: String) -> bool:
+	return fighter.state == &"attack" and not move in ["heavy", "counter", "light3"]
 
 
 ## Godot içe aktarırken "_Loop" ekini atabilir.

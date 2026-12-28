@@ -15,6 +15,25 @@ const WALL_AT := 15.5
 const FAR_HEIGHT := 3.6
 const NEAR_HEIGHT := 0.9
 const PILLAR_RING := 7.5
+## Sandık yerleri: (x, z, yükseklik katı, dönüş)
+const CRATES := [
+	[-13.9, -13.7, 0, 0.1], [-12.7, -13.9, 0, -0.3], [-13.5, -13.7, 1, 0.5], [-13.9, -12.5, 0, 0.35],
+	[12.9, -13.8, 0, 0.6], [-13.8, 10.4, 0, -0.15], [-13.8, 11.6, 0, 0.2], [-13.8, 10.9, 1, -0.4],
+	[3.0, -13.8, 0, 0.25], [13.9, 6.2, 0, -0.5],
+]
+
+
+## Yürüyüş engelleri, yukarıdan bakışta daire olarak: (x, z, yarıçap).
+static func obstacles(with_crates: bool) -> Array[Vector3]:
+	var circles: Array[Vector3] = []
+	for i in 8:
+		var angle := i * TAU / 8.0
+		circles.append(Vector3(sin(angle) * PILLAR_RING, cos(angle) * PILLAR_RING, 0.65))
+	if with_crates:
+		for entry in CRATES:
+			if entry[2] == 0:
+				circles.append(Vector3(entry[0], entry[1], 0.7))
+	return circles
 
 
 static func build_environment(parent: Node3D, profile: Dictionary, profile_id: String) -> void:
@@ -304,14 +323,8 @@ static func _halo_mesh() -> QuadMesh:
 
 
 static func _build_crates(parent: Node3D, body: StaticBody3D) -> void:
-	# (x, z, yükseklik katı, dönüş)
-	var crates := [
-		[-13.9, -13.7, 0, 0.1], [-12.7, -13.9, 0, -0.3], [-13.5, -13.7, 1, 0.5], [-13.9, -12.5, 0, 0.35],
-		[12.9, -13.8, 0, 0.6], [-13.8, 10.4, 0, -0.15], [-13.8, 11.6, 0, 0.2], [-13.8, 10.9, 1, -0.4],
-		[3.0, -13.8, 0, 0.25], [13.9, 6.2, 0, -0.5],
-	]
 	var shape := _box_shape(Vector3(1.08, 1.06, 1.08))
-	for entry in crates:
+	for entry in CRATES:
 		var crate: Node3D = CRATE.instantiate()
 		crate.position = Vector3(entry[0], entry[2] * 1.06, entry[1])
 		crate.rotation.y = entry[3]

@@ -9,6 +9,11 @@ const Player := preload("res://scripts/game/player.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 const Fighter := preload("res://scripts/combat/fighter.gd")
+const Brain := preload("res://scripts/enemy/brain.gd")
+const Types := preload("res://scripts/enemy/enemy_types.gd")
+const NavGrid := preload("res://scripts/enemy/nav_grid.gd")
+const Kit := preload("res://scripts/world/dungeon_kit.gd")
+const Encounter := preload("res://scripts/game/encounter.gd")
 const PATH := "user://test_save.json"
 
 var checks := 0
@@ -24,6 +29,10 @@ func _initialize() -> void:
 	_test_attacks()
 	_test_defense()
 	_test_hit_math()
+	_test_enemy_rules()
+	_test_brain()
+	_test_paths()
+	_test_waves()
 	_cleanup()
 	if failures == 0:
 		print("TESTS PASSED %d" % checks)
@@ -189,3 +198,115 @@ func _test_hit_math() -> void:
 	check(not Rules.in_arc(origin, 0.0, Vector3(0, 0, -2), 2.2, 130.0, 0.45), "arkada")
 	check(not Rules.in_arc(origin, 0.0, Vector3(0, 0, 3), 2.2, 130.0, 0.45), "menzil disi")
 	check(Rules.in_arc(origin, PI / 2.0, Vector3(2, 0, 0), 2.2, 130.0, 0.45), "yon hesabi")
+
+
+func _test_enemy_rules() -> void:
+	var fighter := Fighter.new()
+	fighter.set_block(true)
+	_advance(fighter, 0.05)
+	check(fighter.receive(36.0, true, true, false) == "hit" and fighter.health == 64.0, "agir darbe bloklanamaz")
+	fighter = Fighter.new(30.0)
+	fighter.respawns = false
+	fighter.receive(99.0, true)
+	_advance(fighter, Rules.RESPAWN_TIME + 1.0)
+	check(fighter.state == &"dead", "dusman yeniden dogmaz")
+	fighter.revive()
+	check(fighter.state == &"free" and fighter.health == 30.0, "yeni dalgada dirilir")
+	check(not Types.resists("none", true, "light1"), "suruklenen her vurusla sarsilir")
+	check(Types.resists("attack", true, "light1") and not Types.resists("attack", false, "light1"), "yagmaci yalniz saldirirken direnir")
+	check(Types.resists("full", false, "light1") and not Types.resists("full", true, "heavy"), "cellat agir vurusla sarsilir")
+
+
+func _info(distance: float, seen: bool, changes: Dictionary = {}) -> Dictionary:
+	var info := {"distance": distance, "perceived": seen, "clear_line": seen, "free": true,
+		"can_attack": true, "target_alive": true, "health_ratio": 1.0}
+	info.merge(changes, true)
+	return info
+
+
+func _think(brain: RefCounted, info: Dictionary, seconds: float) -> Array:
+	var actions := []
+	for i in int(round(seconds * 60.0)):
+		var action: String = brain.decide(1.0 / 60.0, info)["action"]
+		if not actions.has(action):
+			actions.append(action)
+	return actions
+
+
+func _test_brain() -> void:
+	check(Brain.perceives(3.0, 180.0, false, 9.0), "yakindakini duyar")
+	check(Brain.perceives(8.0, 0.0, true, 9.0), "onundekini gorur")
+	check(not Brain.perceives(8.0, 120.0, true, 9.0), "arkasindakini gormez")
+	check(not Brain.perceives(8.0, 0.0, false, 9.0), "sutun arkasini gormez")
+	check(not Brain.perceives(10.0, 0.0, true, 9.0), "menzil disini gormez")
+
+	var brain := Brain.new(Types.DATA["husk"], 1)
+	brain.reset(false)
+	check(brain.decide(0.1, _info(12.0, false))["action"] == "patrol", "fark etmeden devriye")
+	check(brain.decide(0.1, _info(6.0, true))["action"] == "alert", "fark edince once tepki suresi")
+	check(_think(brain, _info(6.0, true), 0.8).has("approach"), "sonra yaklasir")
+	check(_think(brain, _info(1.0, true), 3.0).has("attack"), "menzilde saldirir")
+	check(not _think(brain, _info(6.0, false), 3.0).has("patrol"), "kaybedince bir sure arar")
+	check(_think(brain, _info(6.0, false), 2.0).has("patrol"), "sonra vazgecer")
+	brain.reset(true)
+	var waiting := _think(brain, _info(3.4, true, {"can_attack": false}), 1.5)
+	check(waiting.has("circle") and not waiting.has("attack"), "sirasini beklerken cevrede dolasir")
+
+	brain = Brain.new(Types.DATA["cultist"], 2)
+	brain.reset(true)
+	check(_think(brain, _info(3.0, true), 1.0).has("retreat"), "buyucu yakindan kacar")
+	check(_think(brain, _info(11.0, true), 1.0) == ["approach"], "buyucu menzile girer")
+	check(_think(brain, _info(7.0, true), 3.0).has("attack"), "buyucu uzaktan saldirir")
+
+	brain = Brain.new(Types.DATA["raider"], 3)
+	brain.reset(true)
+	_think(brain, _info(5.0, true), 1.0)
+	var hurt := {"health_ratio": 0.2}
+	check(_think(brain, _info(1.5, true, hurt), 0.5) == ["retreat"], "yarali yagmaci geri cekilir")
+	_think(brain, _info(1.5, true, hurt), 2.0)
+	check(_think(brain, _info(1.5, true, hurt), 4.0).has("attack"), "bir kez kacar, sonra doner")
+
+	brain = Brain.new(Types.DATA["brute"], 4)
+	brain.reset(true)
+	var last := ""
+	var doubled := false
+	var smashes := 0
+	for i in 40:
+		var order: Dictionary = brain._attack()
+		doubled = doubled or (order["move"] == "smash" and last == "smash")
+		smashes += int(order["move"] == "smash")
+		last = order["move"]
+	check(smashes > 0 and not doubled, "cellat agir darbeyi art arda vurmaz")
+
+
+func _test_paths() -> void:
+	var circles := Kit.obstacles(false)
+	var nav := NavGrid.new(Kit.obstacles(true), circles)
+	var from := Vector3(0, 0, -10.0)
+	var goal := Vector3(0, 0, -5.0)
+	check(not nav.can_walk(from, goal) and not nav.can_see(from, goal), "sutun yolu ve gorusu kesiyor")
+	var at := from
+	var nearest := INF
+	for i in 300:
+		var next := nav.next_point(at, goal)
+		at = at.move_toward(next, 0.1)
+		nearest = minf(nearest, Vector2(at.x, at.z + 7.5).length())
+		if at.distance_to(goal) < 0.2:
+			break
+	check(at.distance_to(goal) < 0.2 and nearest > 0.9, "sutunun cevresinden dolasiyor")
+
+
+func _test_waves() -> void:
+	var clear := true
+	for wave: Array in Encounter.WAVES:
+		for entry: Array in wave:
+			var at := Vector2(entry[1], entry[2])
+			clear = clear and maxf(absf(at.x), absf(at.y)) < 14.5
+			for circle in Kit.obstacles(true):
+				clear = clear and at.distance_to(Vector2(circle.x, circle.y)) > circle.z + 0.6
+	check(clear, "dusmanlar engellerin icinde dogmuyor")
+	var calm := true
+	for entry: Array in Encounter.WAVES[0]:
+		# Devriye payıyla birlikte başlangıçta oyuncuyu göremeyecek kadar uzakta.
+		calm = calm and Vector2(entry[1], entry[2]).length() > float(Types.DATA[entry[0]]["sight"]) + 2.5
+	check(calm, "ilk dalga basta oyuncuyu gormuyor")

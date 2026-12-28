@@ -16,6 +16,8 @@ var serial := 0
 var swing := 0
 var block_held := false
 var counter_left := 0.0
+## Düşmanlar yeniden doğmaz.
+var respawns := true
 
 var _queued := ""
 var _rest := 99.0
@@ -70,6 +72,15 @@ func cancel_for_movement() -> void:
 ## Saldırı düğmesi basılı tutulurken yeni vuruş istenebilir mi?
 func ready_for_attack() -> bool:
 	return state == &"free" or (state == &"attack" and time >= _move()["chain_from"])
+
+
+## Yeni karşılaşma için sıfırlar.
+func revive() -> void:
+	health = max_health
+	stamina = max_stamina
+	counter_left = 0.0
+	_queued = ""
+	_enter(&"free")
 
 
 ## kind: "light" veya "heavy".
@@ -131,12 +142,12 @@ func stagger(seconds: float) -> void:
 
 
 ## Gelen vuruş. Sonuç: "dodged", "parried", "blocked", "hit", "dead" veya "ignored".
-func receive(amount: float, from_front: bool, interrupts: bool = true) -> String:
+func receive(amount: float, from_front: bool, interrupts: bool = true, blockable: bool = true) -> String:
 	if state == &"dead":
 		return "ignored"
 	if state == &"dodge" and time >= Rules.DODGE_SAFE_FROM and time <= Rules.DODGE_SAFE_TO:
 		return "dodged"
-	if state == &"block" and from_front:
+	if state == &"block" and from_front and blockable:
 		if time <= Rules.PARRY_WINDOW:
 			counter_left = Rules.COUNTER_TIME
 			return "parried"
@@ -199,7 +210,7 @@ func update(delta: float) -> void:
 				_hurt_time = Rules.HURT_TIME
 				_enter(&"free")
 		&"dead":
-			if time >= Rules.RESPAWN_TIME:
+			if respawns and time >= Rules.RESPAWN_TIME:
 				health = max_health
 				stamina = max_stamina
 				_enter(&"free")

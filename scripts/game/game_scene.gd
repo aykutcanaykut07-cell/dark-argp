@@ -1,5 +1,5 @@
 extends Node3D
-## Oyun alanı: karakter, antrenman hedefi, kamera, dokunmatik ve klavye/fare kontrolleri.
+## Oyun alanı: karakter, düşman dalgaları veya antrenman hedefi, kamera ve kontroller.
 
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
@@ -11,6 +11,8 @@ const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const Dummy := preload("res://scripts/game/dummy.gd")
 const Director := preload("res://scripts/game/combat_director.gd")
 const Hud := preload("res://scripts/game/combat_hud.gd")
+const Encounter := preload("res://scripts/game/encounter.gd")
+const Breakdown := preload("res://scripts/game/gpu_breakdown.gd")
 const DUMMY_SPOT := Vector3(3.0, 0.0, -3.0)
 const Probe := preload("res://scripts/dev/game_probe.gd")
 const WARMUP_SECONDS := 3.0
@@ -20,7 +22,11 @@ const LONG_FRAME_LIMIT := 8
 const STATE_NAMES := {&"free": "serbest", &"attack": "saldırı", &"dodge": "yuvarlanma",
 	&"block": "blok", &"hurt": "darbe", &"dead": "yenik"}
 
+## Menüden seçilir: antrenman mankeni mi, düşman dalgaları mı.
+static var training := false
+
 var player: Player
+var encounter: Encounter
 var camera: FollowCamera
 var touch: TouchControls
 var dummy: Dummy
@@ -41,6 +47,8 @@ var _impact_spikes := 0
 var _long_frames: Array[String] = []
 var _memory_start := ""
 var _interrupted_msec := -100000
+var _breakdown: Node
+var _breakdown_lines := ""
 
 
 func _ready() -> void:
@@ -63,36 +71,50 @@ func _ready() -> void:
 	_build_ui()
 
 	var arguments := OS.get_cmdline_user_args()
-	if arguments.has("--smoke-game") or arguments.has("--shot"):
+	if arguments.has("--smoke-game") or arguments.has("--shot") \
+			or arguments.has("--smoke-battle") or arguments.has("--shot-battle"):
 		var probe := Probe.new()
 		probe.game = self
 		add_child(probe)
 
 
 func _build_combat() -> void:
-	dummy = Dummy.new()
-	dummy.position = DUMMY_SPOT
-	dummy.target = player
-	add_child(dummy)
-	player.targets = [dummy]
 	director = Director.new()
 	director.player = player
-	director.dummy = dummy
 	director.camera = camera
+	var targets: Array[CharacterBody3D] = []
+	if training:
+		dummy = Dummy.new()
+		dummy.position = DUMMY_SPOT
+		dummy.target = player
+		add_child(dummy)
+		targets = [dummy]
+	else:
+		encounter = Encounter.new()
+		encounter.player = player
+		encounter.fx = director.fx
+		targets = []
+	director.targets = targets
+	player.targets = targets
 	add_child(director)
+	if encounter:
+		add_child(encounter)
+		targets.assign(encounter.enemies)
 
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	touch = TouchControls.new()
-	touch.visible = OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--shot")
+	touch.visible = OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--shot") \
+		or OS.get_cmdline_user_args().has("--shot-battle")
 	touch.zoom_requested.connect(camera.zoom)
 	touch.action_pressed.connect(_on_action)
 	layer.add_child(touch)
 	var hud := Hud.new()
 	hud.fighter = player.fighter
-	hud.dummy = dummy
+	hud.targets = player.targets
+	hud.encounter = encounter
 	hud.camera = camera
 	layer.add_child(hud)
 
@@ -118,6 +140,7 @@ func _build_ui() -> void:
 	_button(row, "Menü", _to_menu)
 	var copy := _button(row, "Raporu kopyala", Callable())
 	copy.pressed.connect(_copy_report.bind(copy))
+	_button(row, "GPU ölç", _start_breakdown)
 
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
@@ -191,13 +214,17 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var frame := (now - _last_tick) / 1000000.0 if _last_tick > 0 else 0.0
 	_last_tick = now
-	if _time > WARMUP_SECONDS and frame < 1.0:
+	if _time > WARMUP_SECONDS and frame < 1.0 and _breakdown == null:
 		_monitor.add_frame(frame)
 		_measure(frame)
 	Kit.flicker(_torches, _time)
 	# Isınma süresi içinde okunur: sorgunun kendisi ölçüme karışmaz.
 	if _memory_start.is_empty() and _time > 2.0:
 		_memory_start = DeviceInfo.memory_text()
+
+	if _breakdown:
+		_stats.text = _breakdown.progress()
+		return
 
 	var keys := _keyboard()
 	player.move_input = keys if keys != Vector2.ZERO else touch.move
@@ -211,6 +238,33 @@ func _process(delta: float) -> void:
 		_refresh_in = 0.5
 		var gpu := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
 		_stats.text = "FPS %d | ortalama %.1f | GPU %.1f ms" % [Engine.get_frames_per_second(), _monitor.average_fps(), gpu]
+
+
+## Savaş durur, özellikler sırayla kapatılıp ölçülür; sonuç panoya kopyalanır.
+func _start_breakdown() -> void:
+	if _breakdown:
+		return
+	_set_frozen(true)
+	_breakdown = Breakdown.new()
+	_breakdown.game = self
+	_breakdown.finished.connect(_end_breakdown)
+	add_child(_breakdown)
+
+
+func _end_breakdown(lines: String) -> void:
+	_breakdown = null
+	_breakdown_lines = lines
+	_last_tick = 0
+	_set_frozen(false)
+	DisplayServer.clipboard_set(_report())
+
+
+func _set_frozen(frozen: bool) -> void:
+	var mode := Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+	var nodes: Array[Node] = [player, director, encounter, dummy]
+	for node in nodes:
+		if node:
+			node.process_mode = mode
 
 
 ## GPU ortalaması ve takılmaların darbe anlarıyla ilişkisi.
@@ -231,14 +285,20 @@ func _measure(frame: float) -> void:
 ## Uzun bir karede oyunda ne oluyordu?
 func _describe(frame: float) -> String:
 	var now := Time.get_ticks_msec()
-	var note := "%.0f. sn %.0f ms (sen %s, hedef %s" % [
-		_monitor.elapsed, frame * 1000.0, STATE_NAMES[player.fighter.state], STATE_NAMES[dummy.fighter.state],
+	var note := "%.0f. sn %.0f ms (sen %s, %s" % [
+		_monitor.elapsed, frame * 1000.0, STATE_NAMES[player.fighter.state], _foes_text(),
 	]
 	if now - director.last_impact_msec < 500:
 		note += ", darbe anı"
 	if now - _interrupted_msec < 1500:
 		note += ", uygulama kesintisi"
 	return note + ")"
+
+
+func _foes_text() -> String:
+	if encounter:
+		return "dalga %d, düşman %d" % [encounter.wave + 1, encounter.alive_count()]
+	return "hedef " + STATE_NAMES[dummy.fighter.state]
 
 
 func _notification(what: int) -> void:
@@ -274,8 +334,10 @@ func _report() -> String:
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 			Performance.get_monitor(Performance.OBJECT_COUNT),
 		],
+		"Karşılaşma: %s" % _foes_text(),
 		director.summary(),
-	])
+		_breakdown_lines,
+	]).strip_edges()
 
 
 func _copy_report(source: Button) -> void:

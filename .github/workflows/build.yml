@@ -45,10 +45,12 @@ jobs:
           godot --headless --path . --quit-after 600 -s tests/run_tests.gd 2>&1 | tee test.log
           godot --headless --path . --quit-after 2000 -- --smoke 2>&1 | tee smoke.log
           godot --headless --path . --fixed-fps 60 --quit-after 6000 -- --smoke-game 2>&1 | tee game.log
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|BASARISIZ" import.log test.log smoke.log game.log; then exit 1; fi
+          godot --headless --path . --fixed-fps 60 --quit-after 12000 -- --smoke-battle 2>&1 | tee battle.log
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|BASARISIZ" import.log test.log smoke.log game.log battle.log; then exit 1; fi
           grep -q "TESTS PASSED" test.log
           grep -q "^SMOKE OK" smoke.log
           grep -q "GAME SMOKE OK" game.log
+          grep -q "BATTLE SMOKE OK" battle.log
 
       - name: Ekran goruntusu al
         continue-on-error: true
@@ -61,6 +63,8 @@ jobs:
           touch build/.gdignore
           SHOT_DIR="$PWD/build/shots" timeout 900 xvfb-run -a -s "-screen 0 1560x720x24" \
             godot --path . --fixed-fps 60 --audio-driver Dummy --rendering-method mobile --resolution 1560x720 -- --shot 2>&1 | tee shot.log
+          SHOT_DIR="$PWD/build/shots" timeout 600 xvfb-run -a -s "-screen 0 1560x720x24" \
+            godot --path . --fixed-fps 60 --audio-driver Dummy --rendering-method mobile --resolution 1560x720 -- --shot-battle 2>&1 | tee shot-battle.log
           ls -l build/shots
 
       - name: Surum ve paket adi

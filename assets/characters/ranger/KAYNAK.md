@@ -9,5 +9,5 @@ https://github.com/junkkr75/character-creator (commit 2e9d60177b20fc279a3ac40220
 `assets/CreatorMale.glb`, `assets/CreatorAnims.glb`, `assets/tex-ranger-2.jpg`; o depodaki
 `THIRD_PARTY_NOTICES.md` varlıkları CC0 olarak belirtir). Lisans metni: `LICENSE`.
 
-Değişiklik: yalnızca korucu parçaları ve 13 animasyon tutuldu, şekil anahtarları atıldı,
+Değişiklik: yalnızca korucu parçaları ve gereken animasyonlar tutuldu, aynı malzemeli parçalar birleştirildi, şekil anahtarları atıldı,
 koyu renk kıyafet dokusu kullanıldı, kalça izi iskelete göre ölçeklendi.

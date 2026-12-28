@@ -7,8 +7,13 @@ var _failures := 0
 
 
 func _ready() -> void:
-	if OS.get_cmdline_user_args().has("--shot"):
+	var arguments := OS.get_cmdline_user_args()
+	if arguments.has("--shot"):
 		_take_shots.call_deferred()
+	elif arguments.has("--smoke-battle"):
+		_run_battle.call_deferred()
+	elif arguments.has("--shot-battle"):
+		_take_battle_shots.call_deferred()
 	else:
 		_run.call_deferred()
 
@@ -250,3 +255,257 @@ func _take_combat_shots() -> void:
 	_tap("dodge")
 	await _wait(14)
 	await _save("savas-yuvarlanma.png")
+
+
+## Dalgadaki bir türün ilk düşmanı.
+func _foe(kind: String) -> CharacterBody3D:
+	for enemy: CharacterBody3D in game.encounter.current():
+		if enemy.kind == kind and enemy.alive():
+			return enemy
+	return null
+
+
+## Verilenler dışındakiler köşelere çekilip dondurulur.
+func _park(keep: Array) -> void:
+	var corners := [Vector3(12.5, 0, 12.5), Vector3(-12.5, 0, 12.5), Vector3(12.5, 0, -12.0), Vector3(-12.0, 0, -12.0)]
+	var index := 0
+	for enemy: CharacterBody3D in game.encounter.current():
+		if enemy.alive() and not keep.has(enemy):
+			enemy.passive = true
+			enemy.position = corners[index % corners.size()]
+			enemy.velocity = Vector3.ZERO
+			index += 1
+
+
+func _place_player(at: Vector3) -> void:
+	game.player.position = at
+	game.player.velocity = Vector3.ZERO
+	game.player.fighter.revive()
+
+
+func _kill_wave() -> void:
+	for enemy: CharacterBody3D in game.encounter.current():
+		enemy.fighter.receive(999.0, false)
+
+
+func _wake_all() -> void:
+	for enemy: CharacterBody3D in game.encounter.enemies:
+		enemy.passive = false
+
+
+func _wait_until(condition: Callable, limit: int) -> bool:
+	for i in limit:
+		if condition.call():
+			return true
+		await get_tree().physics_frame
+	return condition.call()
+
+
+func _run_battle() -> void:
+	var player: CharacterBody3D = game.player
+	var encounter: Node3D = game.encounter
+	var director: Node3D = game.director
+	await _wait(120)
+	_check(encounter.wave == 0 and encounter.alive_count() == 4, "ilk dalga dort dusman")
+	_check(encounter.current().all(func(enemy: CharacterBody3D) -> bool: return not enemy.brain.aware), "basta fark edilmedik")
+	for enemy: CharacterBody3D in encounter.current():
+		var names: Array = enemy.find_children("*", "MeshInstance3D", true, false).map(func(node: Node) -> String: return node.name)
+		_check(names.has("head") and names.has(enemy.data["mesh"]) and names.size() == (2 if enemy.data["weapon"] == "" else 3), "dusman kiyafeti: " + enemy.kind)
+
+	# Yaklaşınca fark eder, gelir ve vurur.
+	var husk := _foe("husk")
+	_place_player(husk.position + (-husk.position).normalized() * 3.0)
+	var health: float = player.fighter.health
+	_check(await _wait_until(func() -> bool: return husk.brain.aware, 60), "yaklasinca fark ediyor")
+	_check(await _wait_until(func() -> bool: return director.taken >= 1, 420), "yaklasip vuruyor")
+	_check(player.fighter.health < health, "dusman hasar veriyor")
+
+	# Tek savuruş iki düşmana değer; öldürme sayılır.
+	var others: Array = encounter.current().filter(func(enemy: CharacterBody3D) -> bool: return enemy.kind == "husk")
+	_park([others[0], others[1]])
+	_place_player(Vector3(0, 0, 2.0))
+	for i in 2:
+		others[i].passive = true
+		others[i].fighter.revive()
+		others[i].velocity = Vector3.ZERO
+		others[i].position = Vector3(-0.55 + i * 1.1, 0, 0.6)
+	await _wait(20)
+	var hits: int = director.hits
+	others[0].fighter.health = 5.0
+	_tap("heavy")
+	await _wait(100)
+	_check(director.hits == hits + 2, "tek savurus iki dusmana")
+	_check(director.kills == 1 and not others[0].alive(), "dusman oluyor")
+	_check(await _wait_until(func() -> bool: return not others[0].active, 300), "olen sahadan kalkiyor")
+
+	# Sütunun arkasındaki düşman çevresinden dolaşır.
+	var walker: CharacterBody3D = others[1]
+	_park([walker])
+	_place_player(Vector3(0, 0, -5.0))
+	walker.passive = false
+	walker.activate(Vector3(0, 0, -10.0), true)
+	var nearest := INF
+	for i in 480:
+		await get_tree().physics_frame
+		nearest = minf(nearest, Vector2(walker.position.x, walker.position.z + 7.5).length())
+		player.fighter.health = 100.0
+		if walker.position.distance_to(player.position) < 1.8:
+			break
+	print("Sutun dolasma: kalan %.2f m, sutuna en yakin %.2f m" % [walker.position.distance_to(player.position), nearest])
+	_check(walker.position.distance_to(player.position) < 2.0 and nearest > 0.9, "sutunun cevresinden geliyor")
+
+	health = 50.0
+	player.fighter.health = health
+	_kill_wave()
+	await _wait(3)
+	_check(player.fighter.health == 90.0, "dalga bitince can yenilenir")
+	_wake_all()
+	_check(await _wait_until(func() -> bool: return encounter.wave == 1, 240) and encounter.alive_count() == 4, "ikinci dalga geliyor")
+
+	# Tarikatçı: ateş topu vurur, zamanında blokla geri döner.
+	var cultist := _foe("cultist")
+	_park([cultist])
+	_place_player(Vector3(0, 0, 4.0))
+	cultist.position = Vector3(0, 0, -3.0)
+	var taken: int = director.taken
+	_check(await _wait_until(func() -> bool: return not director.projectiles.active_shots().is_empty(), 420), "ates topu firlatiliyor")
+	_check(await _wait_until(func() -> bool: return director.taken > taken, 180), "ates topu vuruyor")
+	player.fighter.health = 100.0
+	_check(await _wait_until(func() -> bool: return not director.projectiles.active_shots().is_empty(), 420), "ikinci ates topu")
+	var close := func() -> bool:
+		for shot: Dictionary in director.projectiles.active_shots():
+			var at: Vector3 = shot["position"]
+			if Vector2(at.x - player.position.x, at.z - player.position.z).length() < 1.7:
+				return true
+		return false
+	_check(await _wait_until(close, 180), "ates topu yaklasiyor")
+	var parried: int = director.parried
+	var full: float = cultist.fighter.health
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(12)
+	_touch(5, game.touch.button_center("block"), false)
+	cultist.passive = true
+	_check(director.parried == parried + 1, "ates topu karsi savunma")
+	_check(await _wait_until(func() -> bool: return cultist.fighter.health < full, 150), "ates topu buyucuye geri donuyor")
+
+	_kill_wave()
+	_wake_all()
+	_check(await _wait_until(func() -> bool: return encounter.wave == 2, 260) and encounter.alive_count() == 4, "ucuncu dalga")
+
+	# Cellat: ağır darbe bloktan geçer.
+	var brute := _foe("brute")
+	_park([brute])
+	brute.passive = true
+	_place_player(Vector3(0, 0, 3.0))
+	brute.position = Vector3(0, 0, 1.0)
+	brute.velocity = Vector3.ZERO
+	await _wait(20)
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(30)
+	var blocked: int = director.blocked
+	health = player.fighter.health
+	brute.fighter.start_move("smash")
+	await _wait(10)
+	_check(brute._warning.visible and brute._warning.text == "!!", "bloklanamaz uyarisi")
+	await _wait(80)
+	_check(director.blocked == blocked and health - player.fighter.health == 36.0, "agir darbe bloktan geciyor")
+	_touch(5, game.touch.button_center("block"), false)
+
+	# Yenilince aynı dalga tazelenir.
+	await _wait(120)
+	_place_player(Vector3(0, 0, 3.0))
+	player.fighter.health = 1.0
+	brute.position = Vector3(0, 0, 1.0)
+	brute.fighter.health = 10.0
+	brute.fighter.start_move("cleave")
+	_check(await _wait_until(func() -> bool: return player.fighter.state == &"dead", 120), "cellat yeniyor")
+	_check(await _wait_until(func() -> bool: return player.fighter.state != &"dead", 300), "yeniden dogus")
+	await _wait(5)
+	_check(encounter.wave == 2 and encounter.alive_count() == 4, "ayni dalga yeniden")
+	_check(_foe("brute").fighter.health == 230.0 and player.position.distance_to(player.spawn) < 0.5, "dalga tazelenmis")
+
+	_wake_all()
+	_kill_wave()
+	await _wait(5)
+	_check(encounter.message == "ZAFER", "son dalga sonrasi zafer")
+	_check(await _wait_until(func() -> bool: return encounter.wave == 0 and encounter.alive_count() == 4, 660), "bastan basliyor")
+
+	# Ekran kartı ölçümü düğmesi: savaş durur, bitince sürer ve rapora yazılır.
+	var spot: Vector3 = encounter.current()[0].position
+	var limit := Engine.max_fps
+	game._start_breakdown()
+	await _wait(120)
+	_check(encounter.current()[0].position == spot, "olcumde savas duruyor")
+	_check(await _wait_until(func() -> bool: return not game._breakdown_lines.is_empty(), 2400), "olcum bitiyor")
+	_check(Engine.max_fps == limit and game._report().contains("Ekran kartı dökümü"), "olcum sonucu raporda")
+	print(director.summary())
+	print(game._report())
+	if _failures == 0:
+		print("BATTLE SMOKE OK")
+		get_tree().quit(0)
+	else:
+		get_tree().quit(1)
+
+
+func _take_battle_shots() -> void:
+	var player: CharacterBody3D = game.player
+	var encounter: Node3D = game.encounter
+	await _wait(60)
+	await _save("dalga-baslangic.png")
+	# Dört tür yan yana, kameraya dönük: model denetimi.
+	encounter.start_wave(2, false)
+	var line: Array = [_foe("husk"), _foe("cultist"), _foe("brute")]
+	_park(line)
+	encounter.enemies[3].activate(Vector3.ZERO, false)
+	line.append(encounter.enemies[3])
+	_place_player(Vector3(0, 0, 4.0))
+	for i in line.size():
+		var enemy: CharacterBody3D = line[i]
+		enemy.passive = true
+		enemy.velocity = Vector3.ZERO
+		enemy.position = Vector3(-2.7 + i * 1.8, 0, 0.5).rotated(Vector3.UP, game.camera.yaw)
+		enemy._visual.rotation.y = game.camera.yaw
+	game.camera.distance = 8.0
+	game.camera.snap()
+	await _wait(40)
+	await _save("dusman-turleri.png")
+
+	encounter.start_wave(0, true)
+	_wake_all()
+	_place_player(Vector3(0, 0, 0))
+	game.camera.distance = 9.0
+	game.camera.snap()
+	for i in 4:
+		var enemy: CharacterBody3D = encounter.current()[i]
+		enemy.position = Vector3(sin(i * 1.4), 0, cos(i * 1.4)) * 4.5
+	await _wait(75)
+	player.fighter.health = 100.0
+	await _save("savas-kalabalik.png")
+	await _wait(60)
+	player.fighter.health = 100.0
+	_tap("heavy")
+	await _wait(30)
+	await _save("savas-vurus.png")
+
+	encounter.start_wave(1, true)
+	var cultist := _foe("cultist")
+	_park([cultist])
+	_place_player(Vector3(0, 0, 3.0))
+	cultist.position = Vector3(0, 0, -3.5)
+	await _wait_until(func() -> bool: return not game.director.projectiles.active_shots().is_empty(), 300)
+	await _wait(18)
+	await _save("savas-ates-topu.png")
+
+	encounter.start_wave(2, true)
+	var brute := _foe("brute")
+	_park([brute])
+	brute.passive = true
+	_place_player(Vector3(0, 0, 2.0))
+	brute.position = Vector3(0, 0, -0.4)
+	game.camera.distance = 7.0
+	game.camera.snap()
+	await _wait(30)
+	brute.fighter.start_move("smash")
+	await _wait(40)
+	await _save("savas-cellat.png")
+	get_tree().quit()
