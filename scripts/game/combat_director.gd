@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 ## Vuruş anında bir kez: yetenek görüntüsü, mermi, patlama veya zincir.
 func _cast_effects() -> void:
 	var fighter: RefCounted = player.fighter
-	var at := player.global_position
+	var at: Vector3 = player.global_position
 	if fighter.state == &"attack":
 		var data: Dictionary = Rules.MOVES[fighter.move]
 		if fighter.time >= data["hit_start"]:
@@ -99,8 +99,8 @@ func _cast_effects() -> void:
 
 
 func _release(move: String, data: Dictionary) -> void:
-	var at := player.global_position
-	var yaw := player.facing()
+	var at: Vector3 = player.global_position
+	var yaw: float = player.facing()
 	match move:
 		"ember":
 			skill_fx.ember(at)
@@ -131,7 +131,7 @@ func _release(move: String, data: Dictionary) -> void:
 
 
 func _throw(move: String, shot: Dictionary, target: CharacterBody3D) -> void:
-	var yaw := player.facing()
+	var yaw: float = player.facing()
 	# Hedef hâlâ öndeyse atış anındaki konumuna gider.
 	if target:
 		var to := target.global_position - player.global_position
@@ -143,7 +143,7 @@ func _throw(move: String, shot: Dictionary, target: CharacterBody3D) -> void:
 	# Yelpazede aynı düşman tek bıçaktan hasar alır.
 	var struck := {}
 	for i in count:
-		var angle := yaw if count == 1 else yaw - spread / 2.0 + spread * i / (count - 1)
+		var angle: float = yaw if count == 1 else yaw - spread / 2.0 + spread * i / (count - 1)
 		var direction := Vector3(sin(angle), 0, cos(angle))
 		shots.launch(player.global_position + direction * 0.5 + Vector3(0, 1.2, 0), direction, move, struck)
 
@@ -183,8 +183,8 @@ func _advance_blasts(delta: float) -> void:
 
 ## İlk hedeften başlayıp her seferinde henüz vurulmamış en yakın düşmana sıçrar.
 func _chain_lightning(move: String, chain: Dictionary, first: CharacterBody3D) -> void:
-	var at := player.global_position
-	var yaw := player.facing()
+	var at: Vector3 = player.global_position
+	var yaw: float = player.facing()
 	var path: Array[Vector3] = [at]
 	var left: Array = targets.filter(func(target: CharacterBody3D) -> bool: return target.alive())
 	var next: CharacterBody3D = first
