@@ -2,7 +2,7 @@
 
 Son güncelleme: 29 Aralık 2026, sabah.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
-**Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33). **
+**Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33).**
 **Aşama 6 onaylandı ("Onaylıyorum", 28.12) ve sürüyor: 6a teslim edildi (v0.2.36), telefonda denenmedi.**
 Aşama 7 onaysız başlamaz.
 
