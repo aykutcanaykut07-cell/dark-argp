@@ -5,6 +5,10 @@ const Rules := preload("res://scripts/combat/combat_rules.gd")
 ## Blok klibinde kalkanın havada tutulduğu an (sn).
 const BLOCK_HOLD := 0.35
 
+## Blok klibi sınıfa göre değişir: büyücü elini öne uzatır.
+var block_clip := "Sword_Block"
+var block_speed := 1.6
+
 var _serial := -1
 var _recovering := false
 
@@ -24,7 +28,7 @@ func apply(fighter: RefCounted, animation: AnimationPlayer, frozen: bool) -> boo
 			&"dodge":
 				_start(animation, "Roll", 0.06, 1.6)
 			&"block":
-				_start(animation, "Sword_Block", 0.08, 1.6)
+				_start(animation, block_clip, 0.08, block_speed)
 			&"hurt":
 				_start(animation, "Hit_Chest", 0.05, 0.8)
 			&"dead":
@@ -41,7 +45,7 @@ func apply(fighter: RefCounted, animation: AnimationPlayer, frozen: bool) -> boo
 			speed = 1.6
 		&"block":
 			var held := animation.current_animation == "Sword_Block" and animation.current_animation_position >= BLOCK_HOLD
-			speed = 0.0 if held else 1.6
+			speed = 0.0 if held else block_speed
 		&"hurt":
 			speed = 0.8
 	animation.speed_scale = 0.0 if frozen else speed

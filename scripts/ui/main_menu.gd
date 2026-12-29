@@ -3,7 +3,9 @@ extends Control
 
 const GameScene := preload("res://scripts/game/game_scene.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
+const Classes := preload("res://scripts/combat/classes.gd")
 
+var _class_button: Button
 var _profile_button: Button
 var _limit_button: Button
 
@@ -19,11 +21,12 @@ func _ready() -> void:
 	add_child(center)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 10)
 	center.add_child(box)
 
 	_label(box, "DARK ARPG", 56)
-	_label(box, "Aşama 5 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_label(box, "Aşama 6 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	_class_button = _button(box, "", _cycle_class)
 	_button(box, "Savaşa gir", _play.bind(false))
 	_button(box, "Antrenman mankeni", _play.bind(true))
 	_button(box, "Grafik testini başlat", _start)
@@ -37,7 +40,8 @@ func _ready() -> void:
 		_start.call_deferred()
 	elif arguments.has("--smoke-game") or arguments.has("--shot"):
 		_play.call_deferred(true)
-	elif arguments.has("--smoke-battle") or arguments.has("--shot-battle"):
+	elif arguments.has("--smoke-battle") or arguments.has("--shot-battle") \
+			or arguments.has("--smoke-class") or arguments.has("--shot-class"):
 		_play.call_deferred(false)
 
 
@@ -57,7 +61,7 @@ func _label(parent: Node, text: String, size: int) -> void:
 func _button(parent: Node, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(460, 76)
+	button.custom_minimum_size = Vector2(460, 68)
 	button.add_theme_font_size_override("font_size", 28)
 	button.pressed.connect(action)
 	parent.add_child(button)
@@ -75,6 +79,12 @@ func _start() -> void:
 	get_tree().change_scene_to_file("res://scenes/benchmark.tscn")
 
 
+func _cycle_class() -> void:
+	var index := (Classes.ORDER.find(Settings.values["class"]) + 1) % Classes.ORDER.size()
+	Settings.set_value("class", Classes.ORDER[index])
+	_refresh()
+
+
 func _cycle_profile() -> void:
 	Settings.set_value("profile", Profiles.next_id(Settings.values["profile"]))
 	_refresh()
@@ -88,5 +98,6 @@ func _cycle_limit() -> void:
 
 
 func _refresh() -> void:
+	_class_button.text = "Sınıf: %s" % Classes.DATA[Settings.values["class"]]["name"]
 	_profile_button.text = "Grafik: %s" % Profiles.get_profile(Settings.values["profile"])["label"]
 	_limit_button.text = "Kare sınırı: %d FPS" % Settings.values["fps_limit"]

@@ -8,6 +8,11 @@ const Skills := preload("res://scripts/combat/skills.gd")
 const Classes := preload("res://scripts/combat/classes.gd")
 const Weapon := preload("res://scripts/game/weapon.gd")
 const Trail := preload("res://scripts/game/sword_trail.gd")
+const Kit := preload("res://scripts/world/dungeon_kit.gd")
+## Mermi ve alan saldırıları bu uzaklığa kadar kendiliğinden nişan alır.
+const SHOT_RANGE := 14.0
+## Joystick itiliyken yalnız bu açı içindeki (yarım) rakibe nişan alınır.
+const SHOT_CONE := 50.0
 ## Bu uzaklıktaki hedefe saldırı ve blok yönü kendiliğinden döner.
 const AIM_RANGE := 3.6
 const MODEL_PATH := "res://assets/characters/ranger/ranger.gltf"
@@ -27,6 +32,9 @@ const BODY_MASK := 1 | 4
 ## Ekran düzlemi: x sağ, y aşağı. Uzunluk 0..1.
 var move_input := Vector2.ZERO
 var class_id := "warrior"
+## Son uzak saldırının hedefi ve farenin gösterdiği nokta.
+var aim_target: CharacterBody3D
+var aim_point := Vector3.INF
 ## Saldır basılıyken hareket komboyu kesmez.
 var attack_held := false
 var sprinting := false
@@ -45,12 +53,14 @@ const body_radius := 0.35
 var _visual: Node3D
 var _animation: AnimationPlayer
 var _animator := Animator.new()
+var _blockers: Array[Vector3] = Kit.obstacles(false)
 var _trail: MeshInstance3D
 var _seen_serial := 0
 var _dodge_direction := Vector3.ZERO
 var _aim := Vector3.INF
 var _was_dead := false
 var _spin_base := 0.0
+var _barrier: MeshInstance3D
 
 
 static func target_speed(strength: float, sprint: bool) -> float:
@@ -73,6 +83,12 @@ static func gait(speed: float) -> String:
 
 func _ready() -> void:
 	fighter.hurt_time = Rules.PLAYER_HURT_TIME
+	var kit: Dictionary = Classes.DATA[class_id]
+	fighter.max_health = kit["health"]
+	fighter.health = kit["health"]
+	fighter.light_move = kit["light"]
+	fighter.heavy_move = kit["heavy"]
+	fighter.counter_move = kit["counter"]
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var shape := CapsuleShape3D.new()
 	collision_layer = BODY_LAYER
@@ -90,18 +106,109 @@ func _ready() -> void:
 	_visual.add_child(model)
 	_dress(model)
 	_add_character_lights()
-	var sword := Weapon.attach_sword(model)
-	if sword:
-		_dress(sword)
-		_trail = Trail.new()
-		_trail.sword = sword
-		add_child(_trail)
+	_tint(model, kit["cloth"])
+	match kit["weapon"]:
+		"sword":
+			var sword := Weapon.attach_sword(model)
+			if sword:
+				_dress(sword)
+				_trail = Trail.new()
+				_trail.sword = sword
+				add_child(_trail)
+		"knife":
+			var knife := Weapon.attach(model, Weapon.KNIFE, 1.3)
+			if knife:
+				_dress(knife)
+		"orb":
+			_attach_orb(model)
+			_build_barrier()
+			_animator.block_clip = "Spell_Simple_Idle"
+			_animator.block_speed = 1.0
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		push_error("Modelde AnimationPlayer yok")
 		return
 	_animation = players[0]
 	_play("Idle", 0.0)
+
+
+## Sınıflar kıyafet renginden tanınır.
+func _tint(model: Node, color: Color) -> void:
+	if color == Color(1, 1, 1):
+		return
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for surface in mesh.mesh.get_surface_count():
+			var source := mesh.mesh.surface_get_material(surface)
+			if source.resource_name.contains("Ranger"):
+				var material := source.duplicate() as StandardMaterial3D
+				material.albedo_color = color
+				mesh.set_surface_override_material(surface, material)
+
+
+## Büyücünün silahı: sol elde duran ışık küresi.
+func _attach_orb(model: Node) -> void:
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty() or (skeletons[0] as Skeleton3D).find_bone("hand_l") < 0:
+		push_error("Sol el kemiği bulunamadı")
+		return
+	var holder := BoneAttachment3D.new()
+	(skeletons[0] as Skeleton3D).add_child(holder)
+	holder.bone_name = "hand_l"
+	var core := SphereMesh.new()
+	core.radius = 0.055
+	core.height = 0.11
+	core.radial_segments = 10
+	core.rings = 6
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = Color(0.85, 0.8, 1.0)
+	core.material = hot
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.albedo_color = Color(0.45, 0.3, 1.0, 0.7)
+	glow.albedo_texture = Kit._soft_dot(64)
+	var halo := QuadMesh.new()
+	halo.size = Vector2(0.42, 0.42)
+	halo.material = glow
+	for mesh: Mesh in [core, halo]:
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.position = Vector3(0, 0.13, 0.03)
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(instance)
+
+
+## Büyücünün bloğu: önünde yarı saydam büyü kalkanı.
+func _build_barrier() -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float rim = smoothstep(0.62, 0.95, r) * smoothstep(1.0, 0.95, r);
+	float fill = smoothstep(1.0, 0.0, r) * 0.12;
+	float rings = (0.5 + 0.5 * sin(r * 22.0 - TIME * 7.0)) * 0.10 * step(r, 0.95);
+	ALBEDO = vec3(0.4, 0.5, 1.0);
+	ALPHA = clamp(rim * 0.8 + fill + rings, 0.0, 1.0);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.5, 1.8)
+	quad.material = material
+	_barrier = MeshInstance3D.new()
+	_barrier.mesh = quad
+	_barrier.position = Vector3(0, 1.05, 0.75)
+	_barrier.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_barrier.visible = false
+	_visual.add_child(_barrier)
 
 
 ## Karakter karanlık zeminde seçilsin: gölgesiz iki yön ışığı, zemini etkilemez.
@@ -196,6 +303,9 @@ func _face(direction: Vector3) -> void:
 ## Yeni bir eylem başladı: yönünü belirle.
 func _on_action() -> void:
 	var target := _nearest_target()
+	if fighter.state == &"attack" and is_ranged(fighter.move):
+		_aim_ranged()
+		return
 	if fighter.state == &"attack" and Skills.DATA.has(fighter.move):
 		_aim_skill()
 		return
@@ -220,6 +330,50 @@ func _on_action() -> void:
 				else:
 					_dodge_direction = Vector3(sin(facing()), 0.0, cos(facing()))
 			_face(_dodge_direction)
+
+
+static func is_ranged(move: String) -> bool:
+	var data: Dictionary = Rules.MOVES[move]
+	return data.has("shot") or data.has("area") or data.has("chain")
+
+
+## Arada sütun veya sandık yoksa atış hedefe ulaşır.
+func clear_shot(to: Vector3) -> bool:
+	var a := Vector2(global_position.x, global_position.z)
+	var b := Vector2(to.x, to.z)
+	for circle in _blockers:
+		var center := Vector2(circle.x, circle.y)
+		if Geometry2D.get_closest_point_to_segment(center, a, b).distance_to(center) < circle.z:
+			return false
+	return true
+
+
+## Mermi nişanı: fare noktası, yoksa joystick yönündeki (yoksa en yakın) görünen rakip.
+func _aim_ranged() -> void:
+	var direction := _input_direction()
+	aim_target = null
+	aim_point = _aim
+	var best := SHOT_RANGE
+	for candidate in targets:
+		if not candidate.alive():
+			continue
+		var to := candidate.global_position - global_position
+		var distance := to.length()
+		var wanted := _aim - global_position if _aim != Vector3.INF else direction
+		var off := rad_to_deg(Vector2(wanted.x, wanted.z).angle_to(Vector2(to.x, to.z)))
+		if wanted != Vector3.ZERO and absf(off) > SHOT_CONE:
+			continue
+		if distance < best and clear_shot(candidate.global_position):
+			best = distance
+			aim_target = candidate
+	if aim_target:
+		_face(aim_target.global_position - global_position)
+	elif _aim != Vector3.INF:
+		_face(_aim - global_position)
+	else:
+		_face(direction)
+	_aim = Vector3.INF
+	_spin_base = facing()
 
 
 ## Atılma joystick yönüne gider (kaçmak için de kullanılır), diğerleri en yakın rakibe döner.
@@ -257,6 +411,8 @@ func _physics_process(delta: float) -> void:
 
 	_spin()
 	_move_body(delta)
+	if _barrier:
+		_barrier.visible = fighter.state == &"block"
 	if _trail:
 		_trail.emitting = fighter.hit_active()
 	if _animation == null:

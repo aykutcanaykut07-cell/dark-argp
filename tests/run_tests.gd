@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_hit_math()
 	_test_quick_reactions()
 	_test_skills()
+	_test_classes()
 	_test_enemy_rules()
 	_test_brain()
 	_test_paths()
@@ -202,6 +203,38 @@ func _test_hit_math() -> void:
 	check(not Rules.in_arc(origin, 0.0, Vector3(0, 0, -2), 2.2, 130.0, 0.45), "arkada")
 	check(not Rules.in_arc(origin, 0.0, Vector3(0, 0, 3), 2.2, 130.0, 0.45), "menzil disi")
 	check(Rules.in_arc(origin, PI / 2.0, Vector3(2, 0, 0), 2.2, 130.0, 0.45), "yon hesabi")
+
+
+func _test_classes() -> void:
+	for id: String in Classes.ORDER:
+		var kit: Dictionary = Classes.DATA[id]
+		var moves: Array = [kit["light"], kit["heavy"], kit["counter"]] + kit["skills"]
+		check(moves.all(func(move: String) -> bool: return Rules.MOVES.has(move)), "sinif hareketleri tanimli: " + id)
+		check(kit["skills"].size() == 3 and kit["skills"].all(func(skill: String) -> bool: return Skills.DATA.has(skill)), "uc yetenek: " + id)
+		check(moves.all(func(move: String) -> bool:
+			var data: Dictionary = Rules.MOVES[move]
+			return Rules.MOVES.has(data["next"]) and data["hit_start"] < data["hit_end"] and data["hit_end"] < data["end"]
+		), "vurus zamanlari tutarli: " + id)
+	var fighter := Fighter.new(80.0)
+	fighter.light_move = "spark1"
+	fighter.heavy_move = "orb"
+	fighter.counter_move = "mage_counter"
+	fighter.request_attack("light")
+	check(fighter.move == "spark1", "buyucu hafif saldirisi")
+	_advance(fighter, 0.4)
+	fighter.request_attack("light")
+	check(fighter.move == "spark2", "buyu kombosu")
+	_advance(fighter, 1.0)
+	fighter.request_attack("heavy")
+	check(fighter.move == "orb", "buyucu agir saldirisi")
+	_advance(fighter, 1.3)
+	fighter.counter_left = 1.0
+	fighter.request_attack("light")
+	check(fighter.move == "mage_counter" and Rules.MOVES[fighter.move]["crit"], "buyucu karsi saldirisi")
+	check(SettingsScript.sanitize({"class": "kral"})["class"] == "warrior", "gecersiz sinif")
+	check(SettingsScript.sanitize({"class": "hunter"})["class"] == "hunter", "sinif secimi korunuyor")
+	check(not Types.resists("attack", true, "orb") and not Types.resists("attack", true, "knife_heavy"), "agir mermiler sarsar")
+	check(Types.resists("attack", true, "knife1"), "hafif bicak saldiran yagmaciyi kesmez")
 
 
 func _test_enemy_rules() -> void:

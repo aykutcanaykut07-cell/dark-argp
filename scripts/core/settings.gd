@@ -3,7 +3,8 @@ extends Node
 
 const SaveStore := preload("res://scripts/core/save_store.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
-const DEFAULTS := {"profile": "medium", "fps_limit": 60}
+const Classes := preload("res://scripts/combat/classes.gd")
+const DEFAULTS := {"profile": "medium", "fps_limit": 60, "class": "warrior"}
 const FPS_LIMITS := [30, 60, 90]
 
 var values: Dictionary = DEFAULTS.duplicate()
@@ -23,6 +24,9 @@ static func sanitize(input: Dictionary) -> Dictionary:
 	var limit: Variant = input.get("fps_limit")
 	if (limit is int or limit is float) and FPS_LIMITS.has(int(limit)):
 		output["fps_limit"] = int(limit)
+	var picked: Variant = input.get("class")
+	if picked is String and Classes.ORDER.has(picked):
+		output["class"] = picked
 	return output
 
 

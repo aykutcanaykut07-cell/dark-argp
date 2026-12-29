@@ -21,6 +21,10 @@ var counter_left := 0.0
 var respawns := true
 ## Darbe alınca sersemleme süresi.
 var hurt_time := Rules.HURT_TIME
+## Sınıfa göre hafif, ağır ve karşı saldırı.
+var light_move := "light1"
+var heavy_move := "heavy"
+var counter_move := "counter"
 
 ## Durum etkilerinin kalan süreleri.
 var burn_left := 0.0
@@ -83,7 +87,7 @@ func cancel_for_movement() -> void:
 	var from: float = data["chain_from"] if data["chain_from"] < 10.0 else data["hit_end"] + 0.12
 	if time >= from:
 		_chain = data["next"]
-		_chain_left = Rules.CHAIN_MEMORY if move != "heavy" else 0.0
+		_chain_left = Rules.CHAIN_MEMORY if move != heavy_move else 0.0
 		_enter(&"free")
 
 
@@ -159,13 +163,13 @@ func request_attack(kind: String) -> void:
 		return
 	if kind == "light" and counter_left > 0.0:
 		counter_left = 0.0
-		start_move("counter")
+		start_move(counter_move)
 		return
 	if state == &"free" or state == &"block":
-		var first := _chain if _chain_left > 0.0 else "light1"
-		start_move(first if kind == "light" else "heavy")
+		var first := _chain if _chain_left > 0.0 else light_move
+		start_move(first if kind == "light" else heavy_move)
 	elif state == &"attack" and time >= _move()["chain_from"]:
-		start_move(_move()["next"] if kind == "light" else "heavy")
+		start_move(_move()["next"] if kind == "light" else heavy_move)
 	else:
 		_queued = kind
 
@@ -291,7 +295,7 @@ func update(delta: float) -> void:
 				_queued = ""
 				_run(queued)
 			elif (_queued == "light" or _queued == "heavy") and time >= data["chain_from"]:
-				start_move(data["next"] if _queued == "light" else "heavy")
+				start_move(data["next"] if _queued == "light" else heavy_move)
 			elif block_held and time >= data["chain_from"]:
 				_start_block()
 			elif time >= data["end"]:

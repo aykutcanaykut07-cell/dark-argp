@@ -187,6 +187,15 @@ func element_factor(element: String) -> float:
 	return data["element"].get(element, 1.0)
 
 
+## Uzaktan vurulan düşman saldıranı arar, yakınındakileri de uyarır.
+func provoke() -> void:
+	brain.alert()
+	if target:
+		_last_seen = target.position
+	if squad:
+		squad.raise_alarm(self)
+
+
 func resists(move: String) -> bool:
 	return Types.resists(data["poise"], fighter.state == &"attack", move)
 

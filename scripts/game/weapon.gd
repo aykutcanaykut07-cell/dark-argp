@@ -3,6 +3,7 @@ extends RefCounted
 
 const SWORD := preload("res://assets/weapons/sword.gltf")
 const AXE := preload("res://assets/weapons/axe.gltf")
+const KNIFE := preload("res://assets/weapons/knife.gltf")
 const BONES: Array[String] = ["hand_r", "DEF-hand.R", "DEF-hand_R"]
 
 

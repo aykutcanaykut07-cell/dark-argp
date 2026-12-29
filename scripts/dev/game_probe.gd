@@ -2,6 +2,8 @@ extends Node
 ## Otomatik denetim: gerçek dokunma olaylarıyla karakteri yürütür.
 ## --smoke-game davranışı doğrular, --shot ekran görüntüsü alır.
 
+const Classes := preload("res://scripts/combat/classes.gd")
+
 var game: Node3D
 var _failures := 0
 
@@ -14,6 +16,10 @@ func _ready() -> void:
 		_run_battle.call_deferred()
 	elif arguments.has("--shot-battle"):
 		_take_battle_shots.call_deferred()
+	elif arguments.has("--smoke-class"):
+		_run_class.call_deferred()
+	elif arguments.has("--shot-class"):
+		_take_class_shots.call_deferred()
 	else:
 		_run.call_deferred()
 
@@ -627,4 +633,165 @@ func _take_battle_shots() -> void:
 		await _wait(90)
 		if shot[0] == "skill1":
 			await _save("yetenek-yanma.png")
+	get_tree().quit()
+
+
+## Dalganın düşmanlarını oyuncuya göre verilen yerlere dizer; kalanlar köşeye çekilir.
+func _lineup(offsets: Array) -> Array:
+	var player: CharacterBody3D = game.player
+	var foes: Array = game.encounter.current()
+	_park(foes.slice(0, offsets.size()))
+	_place_player(Vector3(0, 0, 4.0))
+	game.touch.release_all()
+	for i in offsets.size():
+		var enemy: CharacterBody3D = foes[i]
+		enemy.passive = true
+		enemy.fighter.revive()
+		enemy.fighter.health = 300.0
+		enemy.fighter.max_health = 300.0
+		enemy.velocity = Vector3.ZERO
+		enemy.position = player.position + offsets[i]
+	await _wait(30)
+	return foes
+
+
+func _lost(enemy: CharacterBody3D) -> float:
+	return 300.0 - enemy.fighter.health
+
+
+## Büyücü ve Avcı: mermiler, yetenekler, blok ve nişan.
+func _run_class() -> void:
+	var player: CharacterBody3D = game.player
+	var director: Node3D = game.director
+	var id: String = player.class_id
+	var kit: Dictionary = Classes.DATA[id]
+	var mage := id == "mage"
+	await _wait(30)
+	_check(player.fighter.max_health == kit["health"] and player.skills() == kit["skills"], "sinif ayarlari")
+
+	var foes: Array = await _lineup([Vector3(0, 0, -6.0)])
+	var at: Vector3 = foes[0].position
+	_tap("light")
+	await _wait(16)
+	_check(director.shots.active_count() == 1, "mermi ucuyor")
+	await _wait(40)
+	_check(director.hits == 1 and _lost(foes[0]) > 0.0, "hafif saldiri uzaktan vurur")
+	_check(player.position.distance_to(at) > 5.0, "uzaktan saldirirken yaklasmaz")
+	_touch(6, game.touch.button_center("light"), true)
+	await _wait(100)
+	_touch(6, game.touch.button_center("light"), false)
+	await _wait(60)
+	_check(director.hits >= 3, "basili tutunca seri atis")
+
+	foes = await _lineup([Vector3(0, 0, -6.0)])
+	_tap("heavy")
+	await _wait(100)
+	_check(_lost(foes[0]) >= 24.0, "agir saldiri")
+
+	# Birinci yetenek: göktaşı veya bıçak yelpazesi.
+	if mage:
+		foes = await _lineup([Vector3(0, 0, -6.0), Vector3(1.6, 0, -6.0)])
+		_tap("skill1")
+		await _wait(100)
+		_check(_lost(foes[0]) > 0.0 and _lost(foes[1]) > 0.0, "goktasi alana vurur")
+		_check(foes[0].fighter.burn_left > 0.0, "goktasi yakar")
+	else:
+		foes = await _lineup([Vector3(0, 0, -4.0), Vector3(-2.0, 0, -4.0), Vector3(2.0, 0, -4.0)])
+		_tap("skill1")
+		await _wait(70)
+		_check(foes.slice(0, 3).all(func(enemy: CharacterBody3D) -> bool: return _lost(enemy) > 0.0), "yelpaze uc dusmana")
+		_check(foes.slice(0, 3).all(func(enemy: CharacterBody3D) -> bool: return _lost(enemy) < 30.0), "her dusman tek bicak yer")
+	_check(player.fighter.cooldown_left(kit["skills"][0]) > 0.0, "bekleme suresi")
+
+	# İkinci yetenek: buz halkası veya delip geçen buz bıçağı.
+	foes = await _lineup([Vector3(0, 0, -2.5), Vector3(0, 0, 3.0)] if mage else [Vector3(0, 0, -4.0), Vector3(0, 0, -6.5)])
+	_tap("skill2")
+	await _wait(70)
+	_check(_lost(foes[0]) > 0.0 and _lost(foes[1]) > 0.0, "ikinci yetenek iki dusmana")
+	_check(foes[0].fighter.chill_left > 0.0, "buz yavaslatir")
+
+	# Üçüncü yetenek: zincir şimşek veya patlayan bıçak.
+	if mage:
+		foes = await _lineup([Vector3(0, 0, -5.0), Vector3(3.0, 0, -6.0), Vector3(5.5, 0, -8.0)])
+		_tap("skill3")
+		await _wait(60)
+		_check(foes.slice(0, 3).all(func(enemy: CharacterBody3D) -> bool: return _lost(enemy) > 0.0), "zincir uc dusmana sicrar")
+		_check(foes[2].fighter.shock_left > 0.0, "zincir carpar")
+	else:
+		foes = await _lineup([Vector3(0, 0, -6.0), Vector3(1.6, 0, -6.6)])
+		_tap("skill3")
+		await _wait(80)
+		_check(_lost(foes[0]) > 0.0 and _lost(foes[1]) > 0.0, "patlayan bicak alana vurur")
+		_check(foes[0].fighter.burn_left > 0.0, "patlama yakar")
+
+	# Joystick yönündeki rakibe nişan alınır.
+	foes = await _lineup([Vector3(-6.0, 0, -1.0), Vector3(6.0, 0, -1.0)])
+	var screen := Vector3(1, 0, 0).rotated(Vector3.UP, -player.camera_yaw)
+	var origin := _stick_start()
+	_touch(0, origin, true)
+	_drag(0, origin + Vector2(screen.x, screen.z) * 110.0)
+	_tap("light")
+	await _wait(3)
+	_touch(0, origin, false)
+	await _wait(50)
+	_check(_lost(foes[1]) > 0.0 and _lost(foes[0]) == 0.0, "joystick yonune nisan")
+
+	foes = await _lineup([Vector3(0, 0, -6.0)])
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(30)
+	var clip := "Spell_Simple_Idle" if mage else "Sword_Block"
+	_check(player.fighter.state == &"block" and player.current_clip() == clip, "blok animasyonu")
+	_check(not mage or player._barrier.visible, "buyu kalkani gorunur")
+	_touch(5, game.touch.button_center("block"), false)
+	await _wait(20)
+	_check(not mage or not player._barrier.visible, "kalkan kapanir")
+	player.fighter.counter_left = 1.0
+	_tap("light")
+	await _wait(2)
+	_check(player.fighter.move == kit["counter"], "karsi saldiri")
+	await _wait(60)
+	print(director.summary())
+	print(game._report())
+	if _failures == 0:
+		print("CLASS SMOKE OK " + id)
+		get_tree().quit(0)
+	else:
+		get_tree().quit(1)
+
+
+func _take_class_shots() -> void:
+	var player: CharacterBody3D = game.player
+	var id: String = player.class_id
+	await _wait(60)
+	game.encounter.start_wave(0, false)
+	_park([])
+	_place_player(Vector3(0, 0, 3.0))
+	player._visual.rotation.y = game.camera.yaw
+	game.camera.distance = 5.0
+	game.camera.snap()
+	await _wait(40)
+	await _save(id + "-gorunum.png")
+
+	var spread := [Vector3(0, 0, -5.0), Vector3(-2.2, 0, -4.5), Vector3(2.2, 0, -4.5), Vector3(0.6, 0, -6.5)]
+	game.camera.distance = 9.0
+	await _lineup(spread)
+	game.camera.snap()
+	_tap("light")
+	await _wait(20 if id == "mage" else 17)
+	await _save(id + "-saldiri.png")
+	await _wait(60)
+
+	var frames := [[56], [22], [12]] if id == "mage" else [[22], [23], [42]]
+	for i in 3:
+		await _lineup(spread)
+		game.camera.snap()
+		_tap("skill%d" % (i + 1))
+		await _wait(frames[i][0])
+		await _save("%s-yetenek%d.png" % [id, i + 1])
+		await _wait(90)
+
+	await _lineup(spread)
+	_touch(5, game.touch.button_center("block"), true)
+	await _wait(30)
+	await _save(id + "-blok.png")
 	get_tree().quit()

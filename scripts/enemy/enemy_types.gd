@@ -39,7 +39,8 @@ const DATA := {
 }
 
 ## Hafif vuruş dışındakiler dirençli düşmanı da sarsar.
-const HEAVY_MOVES: Array[String] = ["heavy", "counter", "light3", "ember", "frost", "bolt"]
+const HEAVY_MOVES: Array[String] = ["heavy", "counter", "light3", "ember", "frost", "bolt",
+	"orb", "mage_counter", "meteor", "nova", "chain", "knife_heavy", "knife_counter", "fan", "frost_knife", "fire_knife"]
 
 
 ## Bu saldırı düşmanın eylemini kesmeden mi geçer?

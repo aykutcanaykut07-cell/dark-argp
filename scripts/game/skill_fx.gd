@@ -6,9 +6,15 @@ const Kit := preload("res://scripts/world/dungeon_kit.gd")
 const SPIKES := 20
 const RING_TIME := 0.55
 const BOLT_LINGER := 0.3
+const RINGS := 3
 
-var _ring: MeshInstance3D
-var _ring_material: ShaderMaterial
+var _rings: Array[Dictionary] = []
+var _next_ring := 0
+var _meteor: Node3D
+var _meteor_left := 0.0
+var _meteor_time := 1.0
+var _meteor_to := Vector3.ZERO
+var _sparks: CPUParticles3D
 var _flames: CPUParticles3D
 var _mist: CPUParticles3D
 var _spikes: Array[MeshInstance3D] = []
@@ -18,7 +24,6 @@ var _bolt: MeshInstance3D
 var _bolt_mesh := ImmediateMesh.new()
 var _points: Array[Vector3] = []
 
-var _ring_time := 99.0
 var _frost_time := 99.0
 var _flash_time := 99.0
 var _flash_length := 0.4
@@ -29,7 +34,16 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	_build_ring()
+	_build_rings()
+	_build_meteor()
+	_sparks = _burst(36, 0.5, [Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0.0)], 0.3)
+	_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_sparks.emission_sphere_radius = 0.5
+	_sparks.direction = Vector3.UP
+	_sparks.spread = 85.0
+	_sparks.initial_velocity_min = 2.0
+	_sparks.initial_velocity_max = 6.0
+	_sparks.gravity = Vector3(0, -6.0, 0)
 	_flames = _burst(40, 0.55, [Color(1.0, 0.7, 0.25, 0.55), Color(0.95, 0.3, 0.03, 0.45), Color(0.4, 0.02, 0.0, 0.0)], 0.2)
 	_flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	_flames.emission_ring_axis = Vector3.UP
@@ -103,12 +117,14 @@ func _burst(amount: int, life: float, colors: Array, size: float) -> CPUParticle
 	return particles
 
 
-func _build_ring() -> void:
+func _build_rings() -> void:
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
 uniform float progress = 0.0;
+uniform vec3 outer : source_color;
+uniform vec3 core : source_color;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
@@ -118,21 +134,64 @@ void fragment() {
 	float ring = smoothstep(0.26, 0.0, abs(r + wave - edge));
 	float inner = smoothstep(edge, 0.0, r) * 0.25;
 	float fade = 1.0 - progress * progress;
-	ALBEDO = mix(vec3(0.85, 0.1, 0.0), vec3(1.0, 0.65, 0.2), ring * ring) * 1.4;
+	ALBEDO = mix(outer, core, ring * ring) * 1.4;
 	ALPHA = clamp(ring + inner, 0.0, 1.0) * fade;
 }
 """
-	_ring_material = ShaderMaterial.new()
-	_ring_material.shader = shader
 	var quad := QuadMesh.new()
 	quad.size = Vector2(6.6, 6.6)
 	quad.orientation = PlaneMesh.FACE_Y
-	quad.material = _ring_material
-	_ring = MeshInstance3D.new()
-	_ring.mesh = quad
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ring.visible = false
-	add_child(_ring)
+	for i in RINGS:
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		var node := MeshInstance3D.new()
+		node.mesh = quad
+		node.material_override = material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible = false
+		add_child(node)
+		_rings.append({"node": node, "material": material, "time": 99.0})
+
+
+## radius: halkanın en geniş yarıçapı (m).
+func _show_ring(at: Vector3, radius: float, outer: Color, core: Color) -> void:
+	var ring := _rings[_next_ring]
+	_next_ring = (_next_ring + 1) % RINGS
+	var node: MeshInstance3D = ring["node"]
+	node.position = at + Vector3(0, 0.06, 0)
+	node.scale = Vector3.ONE * radius / 3.0
+	node.visible = true
+	ring["time"] = 0.0
+	(ring["material"] as ShaderMaterial).set_shader_parameter("outer", outer)
+	(ring["material"] as ShaderMaterial).set_shader_parameter("core", core)
+
+
+func _build_meteor() -> void:
+	_meteor = Node3D.new()
+	var core := SphereMesh.new()
+	core.radius = 0.35
+	core.height = 0.7
+	core.radial_segments = 10
+	core.rings = 6
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = Color(1.0, 0.75, 0.35)
+	core.material = hot
+	var glow := _glow_material()
+	glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.vertex_color_use_as_albedo = false
+	glow.albedo_color = Color(1.0, 0.35, 0.05, 0.7)
+	glow.albedo_texture = Kit._soft_dot(64)
+	var halo := QuadMesh.new()
+	halo.size = Vector2(2.0, 2.0)
+	halo.material = glow
+	for mesh: Mesh in [core, halo]:
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_meteor.add_child(instance)
+	_meteor.visible = false
+	add_child(_meteor)
 
 
 func _build_spikes() -> void:
@@ -174,9 +233,7 @@ func _light(at: Vector3, color: Color, energy: float, length: float) -> void:
 
 ## Kor Girdabı: oyuncunun çevresinde yayılan ateş.
 func ember(at: Vector3) -> void:
-	_ring.position = at + Vector3(0, 0.06, 0)
-	_ring.visible = true
-	_ring_time = 0.0
+	_show_ring(at, 3.0, Color(0.85, 0.1, 0.0), Color(1.0, 0.65, 0.2))
 	_flames.position = at + Vector3(0, 0.2, 0)
 	_flames.restart()
 	_light(at, Color(1.0, 0.48, 0.12), 1.8, 0.55)
@@ -199,6 +256,49 @@ func frost(at: Vector3, yaw: float) -> void:
 	_mist.rotation.y = yaw
 	_mist.restart()
 	_light(at + forward * 2.5, Color(0.4, 0.7, 1.0), 1.6, 0.6)
+
+
+## Buz Halkası: her yöne dışa yatık dikenler.
+func nova(at: Vector3) -> void:
+	for i in SPIKES:
+		var angle := TAU * i / SPIKES
+		var out := Vector3(sin(angle), 0, cos(angle))
+		var distance := 2.0 if i % 2 == 0 else 3.1
+		var up := (Vector3.UP + out * 0.6).normalized()
+		_spike_data[i] = {"at": at + out * distance, "size": _rng.randf_range(0.6, 0.95), "delay": distance / 22.0,
+			"basis": Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, _rng.randf() * TAU)}
+	_frost_time = 0.0
+	_show_ring(at, 3.9, Color(0.1, 0.3, 0.9), Color(0.55, 0.85, 1.0))
+	_light(at, Color(0.4, 0.7, 1.0), 1.6, 0.6)
+
+
+## Göktaşı gökten hedefe iner; patlamayı explode yapar.
+func meteor(at: Vector3, time: float) -> void:
+	_meteor_to = at + Vector3(0, 0.3, 0)
+	_meteor_time = time
+	_meteor_left = time
+	_meteor.position = _meteor_to + Vector3(-2.0, 7.0, -2.0)
+	_meteor.visible = true
+
+
+func explode(at: Vector3, radius: float, color: Color) -> void:
+	_show_ring(at, radius, color.darkened(0.35), color.lightened(0.3))
+	_sparks.position = at + Vector3(0, 0.4, 0)
+	_sparks.color = color
+	_sparks.restart()
+	_light(at, color, 1.8, 0.45)
+
+
+## Zincir Şimşek: noktaların arasında bir an görünen ışın.
+func arc(points: Array[Vector3]) -> void:
+	_points = []
+	for i in points.size() - 1:
+		for step in 4:
+			_points.append(points[i].lerp(points[i + 1], step / 4.0))
+	_points.append(points[-1])
+	_bolt_left = BOLT_LINGER
+	_jitter_in = 0.0
+	_light(points[mini(1, points.size() - 1)], Color(0.65, 0.6, 1.0), 2.0, 0.45)
 
 
 ## Şimşek: atılma boyunca her karede çağrılır; iz oyuncunun ardından uzar.
@@ -246,13 +346,23 @@ func warm_up(at: Vector3) -> void:
 	frost(below, 0.0)
 	bolt(below, below + Vector3(1.5, 0, 0))
 	bolt(below, below + Vector3(3.0, 0, 0))
+	meteor(below, 0.1)
+	explode(below, 2.0, Color(0.6, 0.4, 1.0))
 
 
 func _process(delta: float) -> void:
-	_ring_time += delta
-	if _ring.visible:
-		_ring.visible = _ring_time < RING_TIME
-		_ring_material.set_shader_parameter("progress", clampf(_ring_time / RING_TIME, 0.0, 1.0))
+	for ring in _rings:
+		var node: MeshInstance3D = ring["node"]
+		if not node.visible:
+			continue
+		ring["time"] += delta
+		node.visible = ring["time"] < RING_TIME
+		(ring["material"] as ShaderMaterial).set_shader_parameter("progress", clampf(ring["time"] / RING_TIME, 0.0, 1.0))
+	if _meteor.visible:
+		_meteor_left -= delta
+		var fallen := 1.0 - clampf(_meteor_left / _meteor_time, 0.0, 1.0)
+		_meteor.position = (_meteor_to + Vector3(-2.0, 7.0, -2.0)).lerp(_meteor_to, fallen * fallen)
+		_meteor.visible = _meteor_left > 0.0
 	_update_spikes(delta)
 	_flash_time += delta
 	if _flash.visible:

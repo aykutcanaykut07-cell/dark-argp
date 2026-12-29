@@ -6,6 +6,7 @@ const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
 const DeviceInfo := preload("res://scripts/core/device_info.gd")
 const Kit := preload("res://scripts/world/dungeon_kit.gd")
 const Player := preload("res://scripts/game/player.gd")
+const Classes := preload("res://scripts/combat/classes.gd")
 const FollowCamera := preload("res://scripts/game/follow_camera.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const Dummy := preload("res://scripts/game/dummy.gd")
@@ -60,6 +61,11 @@ func _ready() -> void:
 	Kit.build_embers(self, _profile)
 
 	player = Player.new()
+	player.class_id = Settings.values["class"]
+	# Otomatik denetim sınıfı komut satırından seçer; kayıtlı ayar değişmez.
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--class="):
+			player.class_id = argument.trim_prefix("--class=")
 	add_child(player)
 	camera = FollowCamera.new()
 	camera.fov = 40.0
@@ -72,7 +78,8 @@ func _ready() -> void:
 
 	var arguments := OS.get_cmdline_user_args()
 	if arguments.has("--smoke-game") or arguments.has("--shot") \
-			or arguments.has("--smoke-battle") or arguments.has("--shot-battle"):
+			or arguments.has("--smoke-battle") or arguments.has("--shot-battle") \
+			or arguments.has("--smoke-class") or arguments.has("--shot-class"):
 		var probe := Probe.new()
 		probe.game = self
 		add_child(probe)
@@ -106,8 +113,9 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	touch = TouchControls.new()
-	touch.visible = OS.has_feature("mobile") or OS.get_cmdline_user_args().has("--shot") \
-		or OS.get_cmdline_user_args().has("--shot-battle")
+	var arguments := OS.get_cmdline_user_args()
+	touch.visible = OS.has_feature("mobile") or arguments.has("--shot") \
+		or arguments.has("--shot-battle") or arguments.has("--shot-class")
 	touch.zoom_requested.connect(camera.zoom)
 	touch.action_pressed.connect(_on_action)
 	touch.fighter = player.fighter
@@ -325,6 +333,7 @@ func _report() -> String:
 	return "\n".join([
 		"Dark ARPG savaş raporu, sürüm %s" % ProjectSettings.get_setting("application/config/version"),
 		"Cihaz: %s | %s %s" % [OS.get_model_name(), OS.get_name(), OS.get_version()],
+		"Sınıf: %s" % Classes.DATA[player.class_id]["name"],
 		"Çözünürlük: %dx%d | 3D ölçek: %.2f" % [size.x, size.y, _profile["render_scale"]],
 		"Profil: %s | kare sınırı: %d" % [_profile["label"], Settings.values["fps_limit"]],
 		"Süre: %.0f sn" % _monitor.elapsed,
