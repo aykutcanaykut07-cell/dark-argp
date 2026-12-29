@@ -730,6 +730,8 @@ func _run_class() -> void:
 	var origin := _stick_start()
 	_touch(0, origin, true)
 	_drag(0, origin + Vector2(screen.x, screen.z) * 110.0)
+	# Gerçekte joystick düğmeden önce itilmiştir; yön bir kare sonra okunur.
+	await _wait(3)
 	_tap("light")
 	await _wait(3)
 	_touch(0, origin, false)
