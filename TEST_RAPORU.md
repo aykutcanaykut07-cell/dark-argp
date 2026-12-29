@@ -299,11 +299,22 @@ Kullanıcı: vur-kaç çok zor; saldırırken hemen blok yapabilmek istiyor.
 
 Telefonda **denenmedi**: hissin düzelip düzelmediği bilinmiyor.
 
+## Aşama 6a, v0.2.36 (29.12.2026, GitHub Actions): Savaşçı yetenekleri
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 105 geçti |
+| Oyun ve savaş denetimi (ekransız) | Geçti; şimşek atılışı 4,60 m ilerledi |
+| Ekran görüntüsü (yazılım çizici; FPS anlamsız) | Ateş, yanma, buz, şimşek görüldü; fazla parlak ateş ve kalın şimşek izi kısıldı |
+| APK | 48,8 MB, arşiv sağlam, yalnız arm64, ekran görüntüleri pakette yok, imza beklenen sertifika |
+
+Telefonda **denenmedi**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
 | A16: v0.2.33 vur-kaç ve blok hissi | Telefonda henüz denenmedi |
+| A16: v0.2.36 yetenekler, efektlerin GPU süresi ve takılma | Telefonda henüz denenmedi |
 | A16: dalga savaşında 5 dakikadan uzun ısınma | Denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |

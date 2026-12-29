@@ -1,20 +1,33 @@
 # DEVAM: Dark ARPG proje durumu
 
-Son güncelleme: 28 Aralık 2026, gece.
+Son güncelleme: 29 Aralık 2026, sabah.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
-**Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33). Aşama 6 planı sunuldu, onay bekleniyor.**
-Aşama 6 onaysız başlamaz.
+**Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33). **
+**Aşama 6 onaylandı ("Onaylıyorum", 28.12) ve sürüyor: 6a teslim edildi (v0.2.36), telefonda denenmedi.**
+Aşama 7 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.33 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.36 (APK + Windows ZIP + ekran görüntüleri)
 - A16'da ölçülen son sürüm: v0.2.31 (Orta, dalga savaşı: 30,0 FPS, en yavaş %1 25,8, GPU 28,5 ms)
 
 ## Sıradaki işlem
-Aşama 6 onayı gelirse, sırayla:
-1. Savaşçı yetenekleri, element hasarı ve durum etkileri
-2. Büyücü ve Okçu (yay animasyonu bulunabilirliği önce denetlenecek)
-3. Seviye, Güç/Çeviklik/Zeka, pasif ağaç, kayıt
+1. Kullanıcının v0.2.36 yetenek denemesi ve raporu (GPU ölçümü dahil)
+2. 6b: Büyücü ve Okçu. Önce Okçu kararı: kaynak pakette yay animasyonu ve yay/asa modeli yok
+3. 6c: seviye, Güç/Çeviklik/Zeka, yetenek seviyesi, pasif ağaç, kayıt
+Suikastçı ve Kara Şövalye sonradan eklenebilecek altyapı kurulur.
+
+## Aşama 6a'da yapılanlar (v0.2.36)
+- Sınıf ve yetenek tanımları: `scripts/combat/classes.gd`, `skills.gd` (sayılar `combat_rules.gd`)
+- Savaşçı: Kor Girdabı (çevre, ateş, yanma, 6 sn), Buz Yarığı (ileri, buz, yavaşlatma, 8 sn), Şimşek Atılışı (atılma, şok, 7 sn); her biri 20 dayanıklılık
+- Şok alan düşman %30 fazla hasar alır; düşman türlerinin elemente zayıflık/dirençleri var
+- Efektler `scripts/game/skill_fx.gd`, durum görüntüsü `status_fx.gd`
+- Yeni düğmeler: Kor, Buz, Şimşek (PC: 1/2/3)
+
+## Aşama 6a'da açık kalanlar
+- Telefonda denenmedi: his, düğme yerleşimi, efektlerin GPU maliyeti ve ilk kullanımda takılma bilinmiyor.
+- Efektler sade: ateş halkasının ortası parlak, şimşek izi iki ince çizgi.
+- Yetenek animasyonları mevcut kılıç kliplerinden; ses yok.
 
 ## Hareket (kullanıcı kararı)
 "Koş + Depar": az itiş 1,8 yürüyüş, tam itiş 4,0 koşu, Koş açıkken 5,4 depar (m/sn).
