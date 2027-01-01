@@ -4,10 +4,13 @@ extends Control
 const GameScene := preload("res://scripts/game/game_scene.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const Classes := preload("res://scripts/combat/classes.gd")
+const ControlEditor := preload("res://scripts/ui/control_editor.gd")
 
 var _class_button: Button
 var _profile_button: Button
 var _limit_button: Button
+var _menu: CenterContainer
+var _editor: ControlEditor
 
 
 func _ready() -> void:
@@ -17,11 +20,12 @@ func _ready() -> void:
 	add_child(background)
 
 	var center := CenterContainer.new()
+	_menu = center
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 	center.add_child(box)
 
 	_label(box, "DARK ARPG", 56)
@@ -30,6 +34,7 @@ func _ready() -> void:
 	_button(box, "Savaşa gir", _play.bind(false))
 	_button(box, "Antrenman mankeni", _play.bind(true))
 	_button(box, "Grafik testini başlat", _start)
+	_button(box, "Kontrolleri düzenle", _edit_controls)
 	_profile_button = _button(box, "", _cycle_profile)
 	_limit_button = _button(box, "", _cycle_limit)
 	_button(box, "Çıkış", func() -> void: get_tree().quit())
@@ -47,7 +52,17 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		get_tree().quit()
+		if is_instance_valid(_editor):
+			_editor.close()
+		else:
+			get_tree().quit()
+
+
+func _edit_controls() -> void:
+	_menu.visible = false
+	_editor = ControlEditor.new()
+	_editor.closed.connect(func() -> void: _menu.visible = true)
+	add_child(_editor)
 
 
 func _label(parent: Node, text: String, size: int) -> void:
@@ -61,7 +76,7 @@ func _label(parent: Node, text: String, size: int) -> void:
 func _button(parent: Node, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(460, 68)
+	button.custom_minimum_size = Vector2(460, 62)
 	button.add_theme_font_size_override("font_size", 28)
 	button.pressed.connect(action)
 	parent.add_child(button)

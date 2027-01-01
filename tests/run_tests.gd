@@ -7,6 +7,7 @@ const PerfMonitor := preload("res://scripts/core/perf_monitor.gd")
 const SettingsScript := preload("res://scripts/core/settings.gd")
 const Player := preload("res://scripts/game/player.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
+const Layout := preload("res://scripts/core/control_layout.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 const Fighter := preload("res://scripts/combat/fighter.gd")
 const Skills := preload("res://scripts/combat/skills.gd")
@@ -34,6 +35,7 @@ func _initialize() -> void:
 	_test_quick_reactions()
 	_test_skills()
 	_test_classes()
+	_test_controls()
 	_test_enemy_rules()
 	_test_brain()
 	_test_paths()
@@ -235,6 +237,34 @@ func _test_classes() -> void:
 	check(SettingsScript.sanitize({"class": "hunter"})["class"] == "hunter", "sinif secimi korunuyor")
 	check(not Types.resists("attack", true, "orb") and not Types.resists("attack", true, "knife_heavy"), "agir mermiler sarsar")
 	check(Types.resists("attack", true, "knife1"), "hafif bicak saldiran yagmaciyi kesmez")
+
+
+func _test_controls() -> void:
+	var screen := Vector2(1560, 720)
+	var ids: Array = Layout.DEFAULT.keys()
+	for a in ids.size():
+		for b in range(a + 1, ids.size()):
+			var gap := Layout.center({}, ids[a], screen).distance_to(Layout.center({}, ids[b], screen))
+			check(gap > Layout.radius({}, ids[a]) + Layout.radius({}, ids[b]), "varsayilan dugmeler cakismaz: %s %s" % [ids[a], ids[b]])
+	var moved: Dictionary = Layout.moved({}, "light", Vector2(1000, 400), screen)
+	check(Layout.center(moved, "light", screen).is_equal_approx(Vector2(1000, 400)), "dugme tasinir")
+	var stick: Dictionary = Layout.moved({}, "stick", Vector2(300, 500), screen)
+	check(Layout.center(stick, "stick", screen).is_equal_approx(Vector2(300, 500)), "joystick tasinir")
+	var outside: Vector2 = Layout.center(Layout.moved({}, "light", Vector2(9999, -50), screen), "light", screen)
+	check(outside.is_equal_approx(Vector2(1460, 100)), "dugme ekranda kalir")
+	var big: Dictionary = {}
+	for i in 20:
+		big = Layout.scaled(big, "dodge", 1)
+	check(is_equal_approx(Layout.scale_of(big, "dodge"), Layout.MAX_SCALE), "boyut ust siniri")
+	for i in 20:
+		big = Layout.scaled(big, "dodge", -1)
+	check(is_equal_approx(Layout.radius(big, "dodge"), 70.0 * Layout.MIN_SCALE), "boyut alt siniri")
+	var clean: Dictionary = SettingsScript.sanitize({"controls": {"light": [200.0, 180.0, 9.0], "yok": [1, 2, 3], "dodge": "x", "block": [1.0, NAN, 1.0]},
+		"slots": {"mage": [2.0, 0.0, 1.0], "hunter": [1, 1, 2]}})
+	check(clean["controls"].keys() == ["light"] and is_equal_approx(clean["controls"]["light"][2], Layout.MAX_SCALE), "bozuk duzen ayiklanir")
+	check(clean["slots"].keys() == ["mage"] and clean["slots"]["mage"] == [2, 0, 1], "bozuk yuva sirasi ayiklanir")
+	check(Layout.ordered(["a", "b", "c"], [2, 0, 1]) == ["c", "a", "b"], "yetenek sirasi")
+	check(TouchControls.aim_value(Vector2(10, 0)) == Vector2.ZERO and TouchControls.aim_value(Vector2(0, -90)) == Vector2.UP, "surukleme nisani")
 
 
 func _test_enemy_rules() -> void:

@@ -66,6 +66,7 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--class="):
 			player.class_id = argument.trim_prefix("--class=")
+	player.skill_order = (Settings.values["slots"] as Dictionary).get(player.class_id, [0, 1, 2])
 	add_child(player)
 	camera = FollowCamera.new()
 	camera.fov = 40.0
@@ -113,6 +114,7 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	touch = TouchControls.new()
+	touch.layout = Settings.values["controls"]
 	var arguments := OS.get_cmdline_user_args()
 	touch.visible = OS.has_feature("mobile") or arguments.has("--shot") \
 		or arguments.has("--shot-battle") or arguments.has("--shot-class")
@@ -180,13 +182,13 @@ func _keyboard() -> Vector2:
 	return direction.normalized()
 
 
-func _on_action(kind: String) -> void:
+func _on_action(kind: String, aim: Vector2) -> void:
 	if kind == "dodge":
 		player.dodge()
 	elif kind.begins_with("skill"):
-		player.skill(int(kind.trim_prefix("skill")) - 1)
+		player.skill(int(kind.trim_prefix("skill")) - 1, aim)
 	else:
-		player.attack(kind)
+		player.attack(kind, Vector3.INF, aim)
 
 
 ## Farenin gösterdiği zemin noktası.
@@ -245,10 +247,11 @@ func _process(delta: float) -> void:
 	var keys := _keyboard()
 	player.move_input = keys if keys != Vector2.ZERO else touch.move
 	player.attack_held = touch.light_held
+	player.aim_input = touch.preview_aim
 	player.sprinting = touch.sprint or Input.is_physical_key_pressed(KEY_SHIFT)
 	player.fighter.set_block(touch.block or Input.is_physical_key_pressed(KEY_Q))
 	if touch.light_held and player.fighter.ready_for_attack():
-		player.attack("light")
+		player.attack("light", Vector3.INF, touch.light_aim)
 
 	_refresh_in -= delta
 	if _refresh_in <= 0.0:

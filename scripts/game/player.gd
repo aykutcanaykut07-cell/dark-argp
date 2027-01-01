@@ -9,12 +9,25 @@ const Classes := preload("res://scripts/combat/classes.gd")
 const Weapon := preload("res://scripts/game/weapon.gd")
 const Trail := preload("res://scripts/game/sword_trail.gd")
 const Kit := preload("res://scripts/world/dungeon_kit.gd")
+const Layout := preload("res://scripts/core/control_layout.gd")
+const Legs := preload("res://scripts/game/legs_overlay.gd")
+const AimMarker := preload("res://scripts/game/aim_marker.gd")
 ## Mermi ve alan saldırıları bu uzaklığa kadar kendiliğinden nişan alır.
 const SHOT_RANGE := 14.0
 ## Joystick itiliyken yalnız bu açı içindeki (yarım) rakibe nişan alınır.
 const SHOT_CONE := 50.0
 ## Bu uzaklıktaki hedefe saldırı ve blok yönü kendiliğinden döner.
 const AIM_RANGE := 3.6
+## Yakın dövüş yetenekleri bu uzaklıktaki rakibe döner.
+const SKILL_RANGE := 7.0
+## Sürükleyerek nişanda bu yarım açı içindeki rakibe hafifçe yardım edilir.
+const ASSIST_SHOT := 20.0
+const ASSIST_MELEE := 35.0
+## Saldırırken yürüme hızı (koşu hızının oranı): hafif vuruş ve ağır vuruş/yetenek.
+const MOVING_LIGHT := 0.65
+const MOVING_HEAVY := 0.4
+## Saldırıdan sonra hedef halkası bu kadar görünür (sn).
+const MARK_TIME := 1.5
 const MODEL_PATH := "res://assets/characters/ranger/ranger.gltf"
 const WALK_SPEED := 1.8
 const JOG_SPEED := 4.0
@@ -35,6 +48,10 @@ var class_id := "warrior"
 ## Son uzak saldırının hedefi ve farenin gösterdiği nokta.
 var aim_target: CharacterBody3D
 var aim_point := Vector3.INF
+## Düğmeden sürüklenen nişan yönü (ekran); sıfırsa otomatik.
+var aim_input := Vector2.ZERO
+## Yetenek yuvalarının sırası (kontrol ayarından).
+var skill_order: Array = [0, 1, 2]
 ## Saldır basılıyken hareket komboyu kesmez.
 var attack_held := false
 var sprinting := false
@@ -61,6 +78,10 @@ var _aim := Vector3.INF
 var _was_dead := false
 var _spin_base := 0.0
 var _barrier: MeshInstance3D
+var _legs: Legs
+var _marker := AimMarker.new()
+var _manual := Vector3.ZERO
+var _mark_left := 0.0
 
 
 static func target_speed(strength: float, sprint: bool) -> float:
@@ -130,6 +151,19 @@ func _ready() -> void:
 		return
 	_animation = players[0]
 	_play("Idle", 0.0)
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		_legs = Legs.new()
+		_legs.animation = _animation
+		_legs.walk_clip = clip_for("Walk")
+		_legs.jog_clip = clip_for("Jog_Fwd")
+		(skeletons[0] as Skeleton3D).add_child(_legs)
+	add_child(_marker)
+
+
+## Bacak karışımının o anki ağırlığı.
+func legs_weight() -> float:
+	return _legs.weight if _legs else 0.0
 
 
 ## Sınıflar kıyafet renginden tanınır.
@@ -261,16 +295,20 @@ func facing() -> float:
 
 
 ## kind: "light" veya "heavy". aim: PC'de farenin gösterdiği zemin noktası.
-func attack(kind: String, aim: Vector3 = Vector3.INF) -> void:
+## drag: dokunmatikte düğmeden sürüklenen yön (ekran).
+func attack(kind: String, aim: Vector3 = Vector3.INF, drag: Vector2 = Vector2.ZERO) -> void:
 	_aim = aim
+	_manual = _screen_direction(drag)
 	fighter.request_attack(kind)
 
 
 func skills() -> Array:
-	return Classes.DATA[class_id]["skills"]
+	return Layout.ordered(Classes.DATA[class_id]["skills"], skill_order)
 
 
-func skill(index: int) -> void:
+func skill(index: int, drag: Vector2 = Vector2.ZERO) -> void:
+	_aim = Vector3.INF
+	_manual = _screen_direction(drag)
 	fighter.request_skill(skills()[index])
 
 
@@ -278,10 +316,15 @@ func dodge() -> void:
 	fighter.request_dodge()
 
 
-func _input_direction() -> Vector3:
-	if move_input.length() < 0.1:
+## Ekran düzlemindeki yönün zemindeki karşılığı.
+func _screen_direction(value: Vector2) -> Vector3:
+	if value.length() < 0.1:
 		return Vector3.ZERO
-	return Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw).normalized()
+	return Vector3(value.x, 0.0, value.y).rotated(Vector3.UP, camera_yaw).normalized()
+
+
+func _input_direction() -> Vector3:
+	return _screen_direction(move_input)
 
 
 func _nearest_target(reach: float = AIM_RANGE) -> CharacterBody3D:
@@ -300,20 +343,86 @@ func _face(direction: Vector3) -> void:
 		_visual.rotation.y = atan2(direction.x, direction.z)
 
 
+## Yumuşak kilit: yakın, baktığın yöndeki ve önceki hedef önceliklidir.
+func _pick_target(reach: float, sighted: bool) -> CharacterBody3D:
+	var best: CharacterBody3D = null
+	var best_score := INF
+	for candidate in targets:
+		if not candidate.alive():
+			continue
+		var to := candidate.global_position - global_position
+		var distance := to.length()
+		if distance > reach or (sighted and not clear_shot(candidate.global_position)):
+			continue
+		var score := distance + absf(angle_difference(facing(), atan2(to.x, to.z))) * 1.2
+		if candidate == aim_target:
+			score -= 2.0
+		if score < best_score:
+			best = candidate
+			best_score = score
+	return best
+
+
+## Verilen yönün yarım açısı içindeki en yakın rakip.
+func _target_toward(direction: Vector3, reach: float, cone: float, sighted: bool) -> CharacterBody3D:
+	var best: CharacterBody3D = null
+	var best_distance := reach
+	for candidate in targets:
+		if not candidate.alive():
+			continue
+		var to := candidate.global_position - global_position
+		var off := rad_to_deg(Vector2(direction.x, direction.z).angle_to(Vector2(to.x, to.z)))
+		if absf(off) > cone or to.length() >= best_distance:
+			continue
+		if sighted and not clear_shot(candidate.global_position):
+			continue
+		best = candidate
+		best_distance = to.length()
+	return best
+
+
+## Saldırının yönü: sürüklenen nişan, fare, yoksa kilitlenen rakip, yoksa joystick, yoksa bakılan yön.
+func _aim_attack() -> void:
+	var move := fighter.move
+	var ranged := is_ranged(move)
+	var reach := SHOT_RANGE if ranged else (SKILL_RANGE if Skills.DATA.has(move) else AIM_RANGE)
+	var direction := _manual
+	var target: CharacterBody3D = null
+	aim_point = _aim if ranged else Vector3.INF
+	if direction != Vector3.ZERO:
+		target = _target_toward(direction, reach, ASSIST_SHOT if ranged else ASSIST_MELEE, ranged)
+	elif _aim != Vector3.INF:
+		direction = _aim - global_position
+		if ranged:
+			target = _target_toward(direction, reach, SHOT_CONE, true)
+	elif move == "bolt" and _input_direction() != Vector3.ZERO:
+		# Atılma joystick yönüne gider: kaçmak için de kullanılır.
+		direction = _input_direction()
+	else:
+		target = _pick_target(reach, ranged)
+		if target == null:
+			direction = _input_direction()
+	if target:
+		direction = target.global_position - global_position
+	aim_target = target
+	_mark_left = MARK_TIME
+	_face(direction)
+	_spin_base = facing()
+	_aim = Vector3.INF
+	_manual = Vector3.ZERO
+
+
 ## Yeni bir eylem başladı: yönünü belirle.
 func _on_action() -> void:
+	if fighter.state == &"attack":
+		_aim_attack()
+		return
 	var target := _nearest_target()
-	if fighter.state == &"attack" and is_ranged(fighter.move):
-		_aim_ranged()
-		return
-	if fighter.state == &"attack" and Skills.DATA.has(fighter.move):
-		_aim_skill()
-		return
 	# Blok, yakında rakip yoksa uzaktaki büyücüye döner.
 	if fighter.state == &"block" and target == null:
 		target = _nearest_target(12.0)
 	match fighter.state:
-		&"attack", &"block":
+		&"block":
 			if _aim != Vector3.INF:
 				_face(_aim - global_position)
 			elif target:
@@ -332,6 +441,25 @@ func _on_action() -> void:
 			_face(_dodge_direction)
 
 
+## Vuruş hazırlığında nişan güncellenir: sürüklenen yön veya yürüyen hedef izlenir.
+func _track_aim() -> void:
+	if fighter.state != &"attack" or not fighter.winding_up():
+		return
+	var data: Dictionary = Rules.MOVES[fighter.move]
+	if data.has("dash") or fighter.move == "ember":
+		return
+	var direction := _screen_direction(aim_input)
+	if direction != Vector3.ZERO:
+		var ranged := is_ranged(fighter.move)
+		aim_target = _target_toward(direction, SHOT_RANGE if ranged else SKILL_RANGE,
+			ASSIST_SHOT if ranged else ASSIST_MELEE, ranged)
+		if aim_target:
+			direction = aim_target.global_position - global_position
+		_face(direction)
+	elif aim_target and aim_target.alive():
+		_face(aim_target.global_position - global_position)
+
+
 static func is_ranged(move: String) -> bool:
 	var data: Dictionary = Rules.MOVES[move]
 	return data.has("shot") or data.has("area") or data.has("chain")
@@ -346,44 +474,6 @@ func clear_shot(to: Vector3) -> bool:
 		if Geometry2D.get_closest_point_to_segment(center, a, b).distance_to(center) < circle.z:
 			return false
 	return true
-
-
-## Mermi nişanı: fare noktası, yoksa joystick yönündeki (yoksa en yakın) görünen rakip.
-func _aim_ranged() -> void:
-	var direction := _input_direction()
-	aim_target = null
-	aim_point = _aim
-	var best := SHOT_RANGE
-	for candidate in targets:
-		if not candidate.alive():
-			continue
-		var to := candidate.global_position - global_position
-		var distance := to.length()
-		var wanted := _aim - global_position if _aim != Vector3.INF else direction
-		var off := rad_to_deg(Vector2(wanted.x, wanted.z).angle_to(Vector2(to.x, to.z)))
-		if wanted != Vector3.ZERO and absf(off) > SHOT_CONE:
-			continue
-		if distance < best and clear_shot(candidate.global_position):
-			best = distance
-			aim_target = candidate
-	if aim_target:
-		_face(aim_target.global_position - global_position)
-	elif _aim != Vector3.INF:
-		_face(_aim - global_position)
-	else:
-		_face(direction)
-	_aim = Vector3.INF
-	_spin_base = facing()
-
-
-## Atılma joystick yönüne gider (kaçmak için de kullanılır), diğerleri en yakın rakibe döner.
-func _aim_skill() -> void:
-	var direction := _input_direction()
-	var target := _nearest_target(7.0)
-	if target and (fighter.move != "bolt" or direction == Vector3.ZERO):
-		direction = target.global_position - global_position
-	_face(direction)
-	_spin_base = facing()
 
 
 ## Kor Girdabı sırasında gövde bir tur döner.
@@ -409,8 +499,11 @@ func _physics_process(delta: float) -> void:
 		_seen_serial = fighter.serial
 		_on_action()
 
+	_track_aim()
 	_spin()
 	_move_body(delta)
+	_update_marker(delta)
+	_update_legs()
 	if _barrier:
 		_barrier.visible = fighter.state == &"block"
 	if _trail:
@@ -425,6 +518,9 @@ func _physics_process(delta: float) -> void:
 	var next := gait(speed)
 	if next != gait_name:
 		_play(next, 0.2)
+		# Saldırıdan yürüyüşe geçerken adım sırası bozulmaz.
+		if _legs and _legs.weight > 0.5 and _animation.current_animation == _legs.clip:
+			_animation.seek(_legs.phase)
 	var reference: float = CLIP_SPEEDS.get(gait_name, 0.0)
 	_animation.speed_scale = clampf(speed / reference, 0.7, 1.5) if reference > 0.0 else 1.0
 
@@ -442,6 +538,12 @@ func _move_body(delta: float) -> void:
 			if data.has("dash"):
 				var dashing: bool = fighter.time >= data["hit_start"] and fighter.time <= data["hit_end"]
 				velocity = Vector3(sin(facing()), 0.0, cos(facing())) * float(data["dash"]) if dashing else Vector3.ZERO
+			elif _input_direction() != Vector3.ZERO:
+				# Saldırırken yürümek: yön joystick'te, yüz hedefte.
+				var slow: bool = fighter.move == fighter.heavy_move or Skills.DATA.has(fighter.move)
+				var top := JOG_SPEED * (MOVING_HEAVY if slow else MOVING_LIGHT)
+				var pace := minf(target_speed(minf(move_input.length(), 1.0), false), top)
+				velocity = velocity.move_toward(_input_direction() * pace, ACCELERATION * delta)
 			elif fighter.time < data["hit_start"] and not close:
 				velocity = Vector3(sin(facing()), 0.0, cos(facing())) * float(data["lunge"])
 			else:
@@ -463,3 +565,27 @@ func _move_body(delta: float) -> void:
 	if fighter.state == &"free" and velocity.length() > 0.2:
 		var heading := atan2(velocity.x, velocity.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, heading, 1.0 - exp(-TURN_SPEED * delta))
+
+
+func _update_marker(delta: float) -> void:
+	_mark_left = maxf(_mark_left - delta, 0.0)
+	var target: CharacterBody3D = null
+	if _mark_left > 0.0 and aim_target and aim_target.alive():
+		target = aim_target
+	_marker.show_aim(target, global_position, _screen_direction(aim_input))
+
+
+## Saldırı sürerken yürünüyorsa bacaklar yürüyüş klibine geçer.
+func _update_legs() -> void:
+	if _legs == null:
+		return
+	var flat := Vector2(velocity.x, velocity.z)
+	var walking := fighter.state == &"attack" and fighter.move != "ember" and move_input.length() >= 0.1 \
+		and not Rules.MOVES[fighter.move].has("dash") and flat.length() > 0.3
+	_legs.wanted = 1.0 if walking else 0.0
+	# Saldırı bitince karışım beklemeden kapanır: serbest yürüyüş klibi devralır.
+	if fighter.state != &"attack":
+		_legs.weight = 0.0
+	if walking:
+		_legs.speed = flat.length()
+		_legs.angle = angle_difference(facing(), atan2(velocity.x, velocity.z))

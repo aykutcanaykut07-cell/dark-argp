@@ -3,6 +3,7 @@ extends Node
 ## --smoke-game davranışı doğrular, --shot ekran görüntüsü alır.
 
 const Classes := preload("res://scripts/combat/classes.gd")
+const ControlEditor := preload("res://scripts/ui/control_editor.gd")
 
 var game: Node3D
 var _failures := 0
@@ -94,12 +95,21 @@ func _run() -> void:
 	_check(game.camera.distance < before, "iki parmakla yakinlastirma")
 
 	await _run_combat()
+	await _run_moving_attack()
+	await _run_editor()
 
 	if _failures == 0:
 		print("GAME SMOKE OK")
 		get_tree().quit(0)
 	else:
 		get_tree().quit(1)
+
+
+## Joystick'i rakipten uzağa iten parmak konumu.
+func _away_from(origin: Vector2, foe: Node3D) -> Vector2:
+	var player: CharacterBody3D = game.player
+	var away := (player.global_position - foe.global_position).rotated(Vector3.UP, -player.camera_yaw)
+	return origin + Vector2(away.x, away.z).normalized() * 110.0
 
 
 func _tap(kind: String, finger: int = 4) -> void:
@@ -225,6 +235,62 @@ func _run_combat() -> void:
 	print(game._report())
 
 
+## Hareket ve saldırı aynı anda: yüz hedefte kalır, bacaklar yürür.
+func _run_moving_attack() -> void:
+	var player: CharacterBody3D = game.player
+	var dummy: CharacterBody3D = game.dummy
+	await _face_off()
+	var from: Vector3 = player.position
+	var origin := _stick_start()
+	_touch(0, origin, true)
+	# Geri geri çekilme: yüz hedefte, adımlar geriye.
+	_drag(0, _away_from(origin, dummy))
+	await _wait(3)
+	_touch(6, game.touch.button_center("light"), true)
+	await _wait(20)
+	var flat := Vector2(player.velocity.x, player.velocity.z).length()
+	print("Saldirirken yurume: %.2f m/sn, bacak agirligi %.2f" % [flat, player.legs_weight()])
+	_check(player.fighter.state == &"attack" and flat > 1.5, "saldirirken yuruyor")
+	_check(player.legs_weight() > 0.5, "bacaklar yuruyus klibinde")
+	var to := dummy.global_position - player.global_position
+	_check(absf(angle_difference(player.facing(), atan2(to.x, to.z))) < 0.5, "yururken yuzu hedefte")
+	_check(player.position.distance_to(from) > 0.4, "saldirirken yer degistiriyor")
+	_touch(6, game.touch.button_center("light"), false)
+	_touch(0, origin, false)
+	await _wait(90)
+	_check(player.fighter.state == &"free" and player.legs_weight() == 0.0, "saldiri bitince bacak karisimi kapanir")
+
+
+## Kontrol düzeni ekranı: taşıma, boyut ve yetenek yuvası. Kaydedilmeden kapatılır.
+func _run_editor() -> void:
+	game.touch.set_process_input(false)
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	game.add_child(layer)
+	var editor := ControlEditor.new()
+	layer.add_child(editor)
+	await _wait(3)
+	var controls: Control = editor.controls
+	var start: Vector2 = controls.button_center("dodge")
+	_touch(0, start, true)
+	_drag(0, start + Vector2(-90, -60))
+	_touch(0, start + Vector2(-90, -60), false)
+	_check(controls.selected == "dodge" and controls.button_center("dodge").distance_to(start + Vector2(-90, -60)) < 1.0, "dugme tasiniyor")
+	var radius: float = controls._radius("dodge")
+	editor._resize(1)
+	_check(controls._radius("dodge") > radius, "dugme buyuyor")
+	var first: String = controls.skills[0]
+	_touch(0, controls.button_center("skill1"), true)
+	_touch(0, controls.button_center("skill1"), false)
+	editor._swap_skill()
+	_check(controls.skills[1] == first and controls.skills[0] != first, "yetenek yuvasi degisiyor")
+	editor._reset()
+	_check(controls.layout.is_empty() and controls.skills[0] == first, "varsayilana donus")
+	layer.queue_free()
+	await _wait(2)
+	game.touch.set_process_input(true)
+
+
 func _tap_sprint() -> void:
 	var button: Vector2 = game.touch.sprint_center()
 	_touch(1, button, true)
@@ -251,6 +317,14 @@ func _take_shots() -> void:
 	game.camera.distance = 5.5
 	await _wait(90)
 	await _save("oyun-yakin.png")
+	var editor_layer := CanvasLayer.new()
+	editor_layer.layer = 5
+	game.add_child(editor_layer)
+	editor_layer.add_child(ControlEditor.new())
+	await _wait(5)
+	await _save("kontrol-duzeni.png")
+	editor_layer.queue_free()
+	await _wait(2)
 	# Karakter kameraya dönük: model ve kıyafet denetimi.
 	game.player.get_child(1).rotation.y = game.camera.yaw
 	game.camera.distance = 5.5
@@ -277,6 +351,24 @@ func _take_combat_shots() -> void:
 	_tap("light")
 	await _wait(15)
 	await _save("savas-hafif.png")
+	await _wait(90)
+	await _face_off()
+	var origin := _stick_start()
+	_touch(0, origin, true)
+	_drag(0, _away_from(origin, game.dummy))
+	await _wait(3)
+	_touch(6, game.touch.button_center("light"), true)
+	await _wait(18)
+	await _save("savas-yururken.png")
+	_touch(6, game.touch.button_center("light"), false)
+	_touch(0, origin, false)
+	await _wait(90)
+	await _face_off()
+	_touch(5, game.touch.button_center("skill2"), true)
+	_drag(5, game.touch.button_center("skill2") + Vector2(-20, -70))
+	await _wait(6)
+	await _save("savas-nisan.png")
+	_touch(5, game.touch.button_center("skill2"), false)
 	await _wait(90)
 	_tap("heavy")
 	await _wait(30)
@@ -724,19 +816,34 @@ func _run_class() -> void:
 		_check(_lost(foes[0]) > 0.0 and _lost(foes[1]) > 0.0, "patlayan bicak alana vurur")
 		_check(foes[0].fighter.burn_left > 0.0, "patlama yakar")
 
-	# Joystick yönündeki rakibe nişan alınır.
+	# Düğmeden sürükleyerek nişan: atış sürüklenen yöndeki rakibe gider.
 	foes = await _lineup([Vector3(-6.0, 0, -1.0), Vector3(6.0, 0, -1.0)])
 	var screen := Vector3(1, 0, 0).rotated(Vector3.UP, -player.camera_yaw)
+	var press: Vector2 = game.touch.button_center("heavy")
+	var pulled := press + Vector2(screen.x, screen.z) * 70.0
+	_touch(5, press, true)
+	_drag(5, pulled)
+	await _wait(6)
+	_check(player.fighter.state == &"free" and player._marker.arrow.visible, "surukleme sirasinda nisan oku")
+	_touch(5, pulled, false)
+	await _wait(90)
+	_check(_lost(foes[1]) > 0.0 and _lost(foes[0]) == 0.0, "surukleyerek nisan")
+
+	# Hareket ederken seri atış: yana yürür, rakibe bakar ve vurur.
+	foes = await _lineup([Vector3(0, 0, -7.0)])
 	var origin := _stick_start()
 	_touch(0, origin, true)
 	_drag(0, origin + Vector2(screen.x, screen.z) * 110.0)
-	# Gerçekte joystick düğmeden önce itilmiştir; yön bir kare sonra okunur.
 	await _wait(3)
-	_tap("light")
-	await _wait(3)
+	_touch(6, game.touch.button_center("light"), true)
+	await _wait(45)
+	var flat := Vector2(player.velocity.x, player.velocity.z).length()
+	print("Ates ederken yurume: %.2f m/sn, bacak agirligi %.2f" % [flat, player.legs_weight()])
+	_check(flat > 1.5 and player.legs_weight() > 0.5, "ates ederken yurur")
+	_touch(6, game.touch.button_center("light"), false)
 	_touch(0, origin, false)
-	await _wait(50)
-	_check(_lost(foes[1]) > 0.0 and _lost(foes[0]) == 0.0, "joystick yonune nisan")
+	await _wait(60)
+	_check(_lost(foes[0]) > 0.0, "yururken atis isabet eder")
 
 	foes = await _lineup([Vector3(0, 0, -6.0)])
 	_touch(5, game.touch.button_center("block"), true)
@@ -791,6 +898,21 @@ func _take_class_shots() -> void:
 		await _wait(frames[i][0])
 		await _save("%s-yetenek%d.png" % [id, i + 1])
 		await _wait(90)
+
+	# Yürürken saldırı ve nişan oku.
+	await _lineup(spread)
+	game.camera.distance = 6.0
+	game.camera.snap()
+	var origin := _stick_start()
+	_touch(0, origin, true)
+	_drag(0, origin + Vector2(110, 20))
+	await _wait(3)
+	_touch(6, game.touch.button_center("light"), true)
+	await _wait(30)
+	await _save(id + "-yururken.png")
+	_touch(6, game.touch.button_center("light"), false)
+	_touch(0, origin, false)
+	await _wait(60)
 
 	await _lineup(spread)
 	_touch(5, game.touch.button_center("block"), true)
