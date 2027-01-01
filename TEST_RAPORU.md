@@ -309,12 +309,23 @@ Telefonda **denenmedi**: hissin düzelip düzelmediği bilinmiyor.
 
 Telefonda **denenmedi**.
 
+## Aşama 6b, v0.2.40 (01.01.2027, GitHub Actions): Büyücü ve Avcı
+| Kontrol | Sonuç |
+|---|---|
+| Birim kontrolleri | 122 geçti |
+| Oyun ve Savaşçı savaş denetimi | Geçti |
+| Büyücü ve Avcı sahne denetimi (dokunma olaylarıyla) | Geçti: uzaktan vuruş, üç yetenek, durum etkileri, joystick nişanı, blok, karşı saldırı |
+| Ekran görüntüsü (yazılım çizici; FPS anlamsız) | Görüldü; Buz Halkası kısıldı, uçan bıçak belirginleştirildi |
+| APK | 49,1 MB, arşiv sağlam, yalnız arm64, ekran görüntüleri pakette yok |
+
+Telefonda **denenmedi**.
+
 ## Yapılmayan kontroller
 
 | Kontrol | Neden |
 |---|---|
 | A16: v0.2.33 vur-kaç ve blok hissi | Telefonda henüz denenmedi |
-| A16: v0.2.36 yetenekler, efektlerin GPU süresi ve takılma | Telefonda henüz denenmedi |
+| A16: v0.2.40 üç sınıf, efektlerin GPU süresi ve takılma | Telefonda henüz denenmedi |
 | A16: dalga savaşında 5 dakikadan uzun ısınma | Denenmedi |
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |

@@ -1,21 +1,33 @@
 # DEVAM: Dark ARPG proje durumu
 
-Son güncelleme: 29 Aralık 2026, sabah.
+Son güncelleme: 1 Ocak 2027, gece.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
 **Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33).**
-**Aşama 6 onaylandı ("Onaylıyorum", 28.12) ve sürüyor: 6a teslim edildi (v0.2.36), telefonda denenmedi.**
+**Aşama 6 onaylandı ("Onaylıyorum", 28.12) ve sürüyor: 6a ve 6b teslim edildi (v0.2.40), telefonda denenmedi.**
 Aşama 7 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.36 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.40 (APK + Windows ZIP + ekran görüntüleri)
 - A16'da ölçülen son sürüm: v0.2.31 (Orta, dalga savaşı: 30,0 FPS, en yavaş %1 25,8, GPU 28,5 ms)
 
 ## Sıradaki işlem
-1. Kullanıcının v0.2.36 yetenek denemesi ve raporu (GPU ölçümü dahil)
-2. 6b: Büyücü ve Okçu. Önce Okçu kararı: kaynak pakette yay animasyonu ve yay/asa modeli yok
-3. 6c: seviye, Güç/Çeviklik/Zeka, yetenek seviyesi, pasif ağaç, kayıt
-Suikastçı ve Kara Şövalye sonradan eklenebilecek altyapı kurulur.
+1. Kullanıcının v0.2.40 denemesi: üç sınıf ve GPU ölçümü
+2. 6c: seviye, Güç/Çeviklik/Zeka, yetenek seviyesi, pasif ağaç, kayıt
+Suikastçı ve Kara Şövalye sonradan `classes.gd` içine eklenebilir.
+
+## Aşama 6b'de yapılanlar (v0.2.40)
+- Okçu yerine bıçak atan Avcı (kullanıcı seçimi A, 29.12; yay animasyonu yok)
+- Sınıf menüdeki "Sınıf" düğmesinden seçilir ve kaydedilir
+- Büyücü (80 can): ışık küresi atışı, patlayan ağır küre, büyü kalkanı; Göktaşı, Buz Halkası, Zincir Şimşek
+- Avcı (90 can): bıçak atışı, delip geçen ağır bıçak; Yelpaze, Buz Bıçağı, Patlayan Bıçak
+- Uzaktan saldırılar joystick yönündeki (yoksa en yakın) görünen rakibe nişan alır; vurulan düşman saldıranı arar
+- Mermiler `scripts/game/player_shots.gd`; CI iki sınıfı ayrı ayrı dener (`--smoke-class --class=mage|hunter`)
+
+## Aşama 6b'de açık kalanlar
+- Telefonda denenmedi: nişan hissi, denge, GPU maliyeti, takılma bilinmiyor.
+- Büyücü ve Avcı ayrı model değil; korucu kıyafetinin renklendirilmiş hâli.
+- Avcının hafif ve ağır atışı aynı fırlatma hareketi. Ses yok.
 
 ## Aşama 6a'da yapılanlar (v0.2.36)
 - Sınıf ve yetenek tanımları: `scripts/combat/classes.gd`, `skills.gd` (sayılar `combat_rules.gd`)
