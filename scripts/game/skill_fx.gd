@@ -123,6 +123,7 @@ func _build_rings() -> void:
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
 uniform float progress = 0.0;
+uniform float power = 1.0;
 uniform vec3 outer : source_color;
 uniform vec3 core : source_color;
 void fragment() {
@@ -135,7 +136,7 @@ void fragment() {
 	float inner = smoothstep(edge, 0.0, r) * 0.25;
 	float fade = 1.0 - progress * progress;
 	ALBEDO = mix(outer, core, ring * ring) * 1.4;
-	ALPHA = clamp(ring + inner, 0.0, 1.0) * fade;
+	ALPHA = clamp(ring + inner, 0.0, 1.0) * fade * power;
 }
 """
 	var quad := QuadMesh.new()
@@ -154,7 +155,8 @@ void fragment() {
 
 
 ## radius: halkanın en geniş yarıçapı (m).
-func _show_ring(at: Vector3, radius: float, outer: Color, core: Color) -> void:
+## power: parlaklık (1: tam). Geniş ve açık renkli halkalar zemini beyazlatmasın diye kısılır.
+func _show_ring(at: Vector3, radius: float, outer: Color, core: Color, power: float = 1.0) -> void:
 	var ring := _rings[_next_ring]
 	_next_ring = (_next_ring + 1) % RINGS
 	var node: MeshInstance3D = ring["node"]
@@ -164,6 +166,7 @@ func _show_ring(at: Vector3, radius: float, outer: Color, core: Color) -> void:
 	ring["time"] = 0.0
 	(ring["material"] as ShaderMaterial).set_shader_parameter("outer", outer)
 	(ring["material"] as ShaderMaterial).set_shader_parameter("core", core)
+	(ring["material"] as ShaderMaterial).set_shader_parameter("power", power)
 
 
 func _build_meteor() -> void:
@@ -268,8 +271,8 @@ func nova(at: Vector3) -> void:
 		_spike_data[i] = {"at": at + out * distance, "size": _rng.randf_range(0.6, 0.95), "delay": distance / 22.0,
 			"basis": Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, _rng.randf() * TAU)}
 	_frost_time = 0.0
-	_show_ring(at, 3.9, Color(0.1, 0.3, 0.9), Color(0.55, 0.85, 1.0))
-	_light(at, Color(0.4, 0.7, 1.0), 1.6, 0.6)
+	_show_ring(at, 3.9, Color(0.08, 0.22, 0.7), Color(0.35, 0.65, 0.95), 0.45)
+	_light(at, Color(0.4, 0.7, 1.0), 0.8, 0.6)
 
 
 ## Göktaşı gökten hedefe iner; patlamayı explode yapar.
@@ -282,7 +285,7 @@ func meteor(at: Vector3, time: float) -> void:
 
 
 func explode(at: Vector3, radius: float, color: Color) -> void:
-	_show_ring(at, radius, color.darkened(0.35), color.lightened(0.3))
+	_show_ring(at, radius, color.darkened(0.35), color.lightened(0.15), 0.7)
 	_sparks.position = at + Vector3(0, 0.4, 0)
 	_sparks.color = color
 	_sparks.restart()

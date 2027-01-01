@@ -12,8 +12,8 @@ const LIFE := 0.9
 const LOOKS := {
 	"orb": [0.0, 0.11, 0.7, 0.25],
 	"big_orb": [0.0, 0.24, 1.5, 0.45],
-	"knife": [1.5, 0.0, 0.3, 0.2],
-	"big_knife": [2.4, 0.0, 0.8, 0.35],
+	"knife": [2.2, 0.0, 0.0, 0.2],
+	"big_knife": [2.8, 0.0, 0.5, 0.35],
 }
 const VIOLET := Color(0.6, 0.4, 1.0)
 const STEEL := Color(0.75, 0.8, 0.9)
@@ -24,6 +24,7 @@ var _shots: Array[Dictionary] = []
 var _materials := {}
 var _core := SphereMesh.new()
 var _halo := QuadMesh.new()
+var _streak := QuadMesh.new()
 var _warm := 0
 
 
@@ -33,6 +34,8 @@ func _ready() -> void:
 	_core.radial_segments = 10
 	_core.rings = 6
 	_halo.size = Vector2.ONE
+	_streak.size = Vector2.ONE
+	_streak.orientation = PlaneMesh.FACE_Y
 	for i in POOL:
 		var node := Node3D.new()
 		var core := MeshInstance3D.new()
@@ -45,17 +48,23 @@ func _ready() -> void:
 		knife.position = Vector3(0, -0.09, 0)
 		spin.add_child(knife)
 		Weapon._metal(knife)
-		for part: Node3D in [core, halo, spin]:
+		# Bıçağın arkasındaki ince iz: karanlıkta yönü ve yolu okunsun.
+		var streak := MeshInstance3D.new()
+		streak.mesh = _streak
+		streak.position = Vector3(0, 0, -0.6)
+		streak.scale = Vector3(0.14, 1.0, 1.2)
+		for part: Node3D in [core, halo, spin, streak]:
 			node.add_child(part)
-		for mesh: Node in node.find_children("*", "MeshInstance3D", true, false) + [core, halo]:
+		for mesh: Node in node.find_children("*", "MeshInstance3D", true, false) + [core, halo, streak]:
 			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			(mesh as MeshInstance3D).set_layer_mask_value(2, true)
 		node.visible = false
 		add_child(node)
-		_shots.append({"node": node, "core": core, "halo": halo, "spin": spin, "active": false})
+		_shots.append({"node": node, "core": core, "halo": halo, "spin": spin, "streak": streak,
+			"active": false})
 
 
-## Renk başına tek malzeme çifti.
+## Renk başına tek malzeme takımı: çekirdek, hale, iz.
 func _pair(color: Color) -> Array:
 	if not _materials.has(color):
 		var hot := StandardMaterial3D.new()
@@ -69,7 +78,11 @@ func _pair(color: Color) -> Array:
 		glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		glow.albedo_color = Color(color, 0.65)
 		glow.albedo_texture = Kit._soft_dot(64)
-		_materials[color] = [hot, glow]
+		var trail := glow.duplicate() as StandardMaterial3D
+		trail.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		trail.cull_mode = BaseMaterial3D.CULL_DISABLED
+		trail.albedo_color = Color(color, 0.8)
+		_materials[color] = [hot, glow, trail]
 	return _materials[color]
 
 
@@ -87,8 +100,12 @@ func _show(shot: Dictionary, look: String, color: Color) -> void:
 	core.material_override = pair[0]
 	core.scale = Vector3.ONE * maxf(shape[1], 0.001)
 	var halo: MeshInstance3D = shot["halo"]
+	halo.visible = shape[2] > 0.0
 	halo.material_override = pair[1]
-	halo.scale = Vector3.ONE * float(shape[2])
+	halo.scale = Vector3.ONE * maxf(shape[2], 0.001)
+	var streak: MeshInstance3D = shot["streak"]
+	streak.visible = shape[0] > 0.0
+	streak.material_override = pair[2]
 	var spin: Node3D = shot["spin"]
 	spin.visible = shape[0] > 0.0
 	spin.scale = Vector3.ONE * maxf(shape[0], 0.001)
