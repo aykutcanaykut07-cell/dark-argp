@@ -1,27 +1,37 @@
 # DEVAM: Dark ARPG proje durumu
 
-Son güncelleme: 1 Ocak 2027, gece.
+Son güncelleme: 2 Ocak 2027.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
 **Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33).**
 **Aşama 6 onaylandı ("Onaylıyorum", 28.12) ve sürüyor: 6a ve 6b teslim edildi (v0.2.40), telefonda denenmedi.**
+**Kullanıcı isteğiyle (1.1) savaş ve mobil kontrol yenilendi (v0.2.43), telefonda denenmedi.**
 Aşama 7 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.40 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.43 (APK + Windows ZIP + ekran görüntüleri)
 - A16'da ölçülen son sürüm: v0.2.31 (Orta, dalga savaşı: 30,0 FPS, en yavaş %1 25,8, GPU 28,5 ms)
 
 ## Sıradaki işlem
-1. Kullanıcının v0.2.40 denemesi: üç sınıf ve GPU ölçümü
+1. Kullanıcının v0.2.43 denemesi: yeni kontroller, üç sınıf ve GPU ölçümü
 2. 6c: seviye, Güç/Çeviklik/Zeka, yetenek seviyesi, pasif ağaç, kayıt
 Suikastçı ve Kara Şövalye sonradan `classes.gd` içine eklenebilir.
+
+## Kontrol ve savaş yenilemesi (v0.2.43)
+İstek: Path of Exile 2 tarzı mobil kontrol; grafik, harita ve karakterler değişmeden. Bahsedilen referans görseller ulaşmadı, yazılı 9 maddeye göre yapıldı.
+- Düzen: `scripts/core/control_layout.gd`; düzenleme ekranı `scripts/ui/control_editor.gd` (menü > "Kontrolleri düzenle"): taşıma, boyut %70–150, yetenek yuvası değiştirme, varsayılan; ayarlara kaydedilir
+- Saldır/Ağır/yetenek düğmesinden sürükleyerek nişan (Ağır ve yetenekler parmak kalkınca uygulanır)
+- Nişan verilmezse yumuşak hedef kilidi (hedefin altında halka); joystick yönü artık nişanı belirlemez (Şimşek atılışı hariç)
+- Saldırırken yürüme: hafif 2,6 m/sn, ağır/yetenek 1,6 m/sn; bacaklar `scripts/game/legs_overlay.gd`
+- Kor Girdabı (dönüş) ve Şimşek Atılışı'nda bacak karışımı yok
+Açık: telefonda denenmedi (nişan hissi, geri geri yürüme görüntüsü, düğme yerleri); menüdeki düğmeye basma otomatik denetimde yok.
 
 ## Aşama 6b'de yapılanlar (v0.2.40)
 - Okçu yerine bıçak atan Avcı (kullanıcı seçimi A, 29.12; yay animasyonu yok)
 - Sınıf menüdeki "Sınıf" düğmesinden seçilir ve kaydedilir
 - Büyücü (80 can): ışık küresi atışı, patlayan ağır küre, büyü kalkanı; Göktaşı, Buz Halkası, Zincir Şimşek
 - Avcı (90 can): bıçak atışı, delip geçen ağır bıçak; Yelpaze, Buz Bıçağı, Patlayan Bıçak
-- Uzaktan saldırılar joystick yönündeki (yoksa en yakın) görünen rakibe nişan alır; vurulan düşman saldıranı arar
+- Uzaktan saldırılar görünen rakibe nişan alır (nişan kuralı v0.2.43'te değişti, yukarıya bak); vurulan düşman saldıranı arar
 - Mermiler `scripts/game/player_shots.gd`; CI iki sınıfı ayrı ayrı dener (`--smoke-class --class=mage|hunter`)
 
 ## Aşama 6b'de açık kalanlar

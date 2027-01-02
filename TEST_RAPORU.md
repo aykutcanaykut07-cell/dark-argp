@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.33 (ön sürüm); telefonda henüz denenmedi. A16'da ölçülen son sürüm v0.2.31.
+Güncel yayın: v0.2.43 (ön sürüm); telefonda henüz denenmedi. A16'da ölçülen son sürüm v0.2.31.
 
 ## Yapılan kontroller
 
@@ -330,3 +330,17 @@ Telefonda **denenmedi**.
 | A16: yeni görünümde uzun süreli ısınma | 5 dakikadan uzun denenmedi |
 | A16: Yüksek profil | Ölçülmedi |
 | Windows: çalıştırma, klavye ve fare | Bilgisayarda denenmedi |
+
+## v0.2.43: kontrol ve savaş yenilemesi (2.1.2027)
+| Kontrol | Sonuç |
+|---|---|
+| Birim testleri | 167 geçti (düzen taşıma/boyut/sınır, bozuk kayıt ayıklama, varsayılan düğmeler çakışmıyor) |
+| Oyun, dalga, büyücü ve avcı denetimleri (ekransız, dokunma olaylarıyla) | Geçti |
+| Saldırırken yürüme | 2,6 m/sn, bacak karışımı 1,00, yüz hedefte |
+| Sürükleyerek nişan | Atış sürüklenen yöndeki rakibe gitti |
+| Düzenleme ekranı | Taşıma, boyut, yuva değiştirme, diske yazma geçti |
+| Ekran görüntüleri (sanal ekran) | Düzen ve nişan oku görüldü; FPS anlamsız |
+| APK | İndirme özeti ve ZIP bütünlüğü doğru, yalnız arm64 |
+| Telefon ve Windows | TEST EDİLMEDİ |
+
+İlk derleme (v0.2.41) tip hatasıyla başarısız oldu, düzeltildi.
