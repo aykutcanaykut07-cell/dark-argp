@@ -4,18 +4,30 @@ Son güncelleme: 2 Ocak 2027.
 Aşama 1–4 kapandı (Aşama 4: kullanıcı "Aşama 4 tamam, 5'e geç", 28.12).
 **Aşama 5 kapandı (kullanıcı: "Aşama 5 tamam", 28.12; son sürüm v0.2.33).**
 **Aşama 6 onaylandı ("Onaylıyorum", 28.12) ve sürüyor: 6a ve 6b teslim edildi (v0.2.40), telefonda denenmedi.**
-**Kullanıcı isteğiyle (1.1) savaş ve mobil kontrol yenilendi (v0.2.43), telefonda denenmedi.**
+**Kontrol yenilemesi (v0.2.43): kullanıcı A16'da denedi, "Sorun yok sıradakine geç" (2.1).**
+**6c teslim edildi (v0.2.44), telefonda denenmedi. Aşama 6 kullanıcı onayıyla kapanacak.**
 Aşama 7 onaysız başlamaz.
 
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
-- Güncel yayın: v0.2.43 (APK + Windows ZIP + ekran görüntüleri)
+- Güncel yayın: v0.2.44 (APK + Windows ZIP + ekran görüntüleri)
 - A16'da ölçülen son sürüm: v0.2.43 (Orta, Avcı, 68 sn: 29,8 FPS, en yavaş %1 22,0, GPU 30,6 ms)
 
 ## Sıradaki işlem
-1. Kullanıcının v0.2.43 denemesi: yeni kontroller, üç sınıf ve GPU ölçümü
-2. 6c: seviye, Güç/Çeviklik/Zeka, yetenek seviyesi, pasif ağaç, kayıt
+1. Kullanıcının v0.2.44 denemesi: seviye, karakter ekranı, uygulama kapatılıp açılınca kayıt
+2. Onay gelirse Aşama 6 kapanır; Aşama 7 (envanter ve ganimet) planı sunulur, onaysız başlanmaz
+Beklemede: meşaleleri görüntüyü bozmadan hafifletme denemesi (GPU 30,6 / 33 ms), karar kullanıcıda.
 Suikastçı ve Kara Şövalye sonradan `classes.gd` içine eklenebilir.
+
+## Aşama 6c'de yapılanlar (v0.2.44)
+- Kurallar `scripts/combat/progression.gd`, ağaç `passives.gd`; ekran `scripts/ui/character_panel.gd`, `passive_tree.gd`
+- En çok 20. seviye; deneyim yalnız dalga düşmanlarından (12/18/20/60). İlk tam turda (220) 4. seviye
+- Seviye başına 3 nitelik, 1 yetenek, 1 pasif puanı; sıfırlama serbest
+- Güç: +4 can. Çeviklik: +1,5 dayanıklılık, +%0,4 kritik. Zeka: +%1 element, %0,5 kısa bekleme. Ana nitelik puan başına +%2 hasar
+- Yetenek seviyesi 1–5: +%15 hasar, %5 kısa bekleme
+- Pasif ağaç: 18 düğüm, üç kol; sınıfın kök düğümü bedava
+- Her sınıfın ayrı karakteri, `user://characters.json` (yedekli). Sv 1 puansız karakter eskisiyle aynı oynar
+- Açık: denge sınanmadı; yanma hasarı niteliklerle artmıyor; düşmanlar seviyeye göre güçlenmiyor
 
 ## Kontrol ve savaş yenilemesi (v0.2.43)
 İstek: Path of Exile 2 tarzı mobil kontrol; grafik, harita ve karakterler değişmeden. Bahsedilen referans görseller ulaşmadı, yazılı 9 maddeye göre yapıldı.

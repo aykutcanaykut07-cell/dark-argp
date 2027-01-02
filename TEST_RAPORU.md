@@ -1,6 +1,6 @@
 # Sürüm ve test raporu
 
-Güncel yayın: v0.2.43 (ön sürüm); telefonda henüz denenmedi. A16'da ölçülen son sürüm v0.2.31.
+Güncel yayın: v0.2.44 (ön sürüm); telefonda henüz denenmedi. A16'da ölçülen son sürüm v0.2.43.
 
 ## Yapılan kontroller
 
@@ -359,4 +359,14 @@ Sınıf Avcı, Orta, 30 FPS sınırı, 68 sn, 3 dalga bitti (12 öldürme, 5 dar
 Ekran kartı dökümü (ms): taban 30,0 | ay gölgesi kapalı 26,1 | parlama kapalı 26,9 | meşaleler kapalı 21,9 | karakter ışıkları kapalı 26,9 | karakterler gizli 25,9 | korlar kapalı 30,0 | 3D ölçek 0,65 25,5
 
 Sınıf ve süre farklı olduğu için düşüşün nedeni bu iki rapordan ayrılamaz. Kalite değiştirilmedi.
-Kontrol hissi ve ısınma hakkında henüz yorum yok.
+Kullanıcı sonrasında "Sorun yok sıradakine geç" dedi.
+
+## v0.2.44: Aşama 6c (2.1.2027)
+| Kontrol | Sonuç |
+|---|---|
+| Birim testleri | 208 geçti (seviye, puan, ağaç bağlantıları, bozuk kayıt, hasar çarpanı) |
+| Dalga denetimi | Öldürme deneyim verdi, seviye atladı, panelde dağıtılan puan savaşa yansıdı (can 112, hasar x1,14), diske yazıldı |
+| Oyun, büyücü, avcı denetimleri | Geçti |
+| Ekran görüntüleri | Nitelik, yetenek ve ağaç sayfaları görüldü |
+| APK | İndirme özeti ve ZIP bütünlüğü doğru, yalnız arm64 |
+| Telefon ve Windows | TEST EDİLMEDİ; uygulama kapatılıp açılınca kayıt telefonda doğrulanmalı |
