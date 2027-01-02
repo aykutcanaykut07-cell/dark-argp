@@ -4,6 +4,7 @@ extends Node
 
 const Classes := preload("res://scripts/combat/classes.gd")
 const ControlEditor := preload("res://scripts/ui/control_editor.gd")
+const SaveStore := preload("res://scripts/core/save_store.gd")
 
 var game: Node3D
 var _failures := 0
@@ -261,7 +262,7 @@ func _run_moving_attack() -> void:
 	_check(player.fighter.state == &"free" and player.legs_weight() == 0.0, "saldiri bitince bacak karisimi kapanir")
 
 
-## Kontrol düzeni ekranı: taşıma, boyut ve yetenek yuvası. Kaydedilmeden kapatılır.
+## Kontrol düzeni ekranı: taşıma, boyut, yetenek yuvası ve kayıt.
 func _run_editor() -> void:
 	game.touch.set_process_input(false)
 	var layer := CanvasLayer.new()
@@ -286,6 +287,18 @@ func _run_editor() -> void:
 	_check(controls.skills[1] == first and controls.skills[0] != first, "yetenek yuvasi degisiyor")
 	editor._reset()
 	_check(controls.layout.is_empty() and controls.skills[0] == first, "varsayilana donus")
+	# "Bitti" düzeni diske yazar; yeniden okununca aynısı gelir.
+	var kept: Dictionary = Settings.values.duplicate(true)
+	controls.selected = "light"
+	editor._resize(1)
+	controls.selected = "skill1"
+	editor._swap_skill()
+	editor.close()
+	var stored: Dictionary = Settings.sanitize(SaveStore.new("user://settings.json").load_data(Settings.DEFAULTS))
+	_check(is_equal_approx(stored["controls"]["light"][2], 1.1), "boyut diske yaziliyor")
+	_check(stored["slots"][game.player.class_id] == [1, 0, 2], "yetenek sirasi diske yaziliyor")
+	Settings.set_value("controls", kept["controls"])
+	Settings.set_value("slots", kept["slots"])
 	layer.queue_free()
 	await _wait(2)
 	game.touch.set_process_input(true)
