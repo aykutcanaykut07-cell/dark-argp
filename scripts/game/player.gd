@@ -580,7 +580,7 @@ func _update_legs() -> void:
 	if _legs == null:
 		return
 	var flat := Vector2(velocity.x, velocity.z)
-	var walking := fighter.state == &"attack" and fighter.move != "ember" and move_input.length() >= 0.1 \
+	var walking: bool = fighter.state == &"attack" and fighter.move != "ember" and move_input.length() >= 0.1 \
 		and not Rules.MOVES[fighter.move].has("dash") and flat.length() > 0.3
 	_legs.wanted = 1.0 if walking else 0.0
 	# Saldırı bitince karışım beklemeden kapanır: serbest yürüyüş klibi devralır.
