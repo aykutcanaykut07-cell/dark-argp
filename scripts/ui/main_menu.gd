@@ -5,12 +5,15 @@ const GameScene := preload("res://scripts/game/game_scene.gd")
 const Profiles := preload("res://scripts/core/graphics_profiles.gd")
 const Classes := preload("res://scripts/combat/classes.gd")
 const ControlEditor := preload("res://scripts/ui/control_editor.gd")
+const CharacterPanel := preload("res://scripts/ui/character_panel.gd")
+const Progression := preload("res://scripts/combat/progression.gd")
 
 var _class_button: Button
 var _profile_button: Button
 var _limit_button: Button
 var _menu: CenterContainer
 var _editor: ControlEditor
+var _panel: CharacterPanel
 
 
 func _ready() -> void:
@@ -29,8 +32,13 @@ func _ready() -> void:
 	center.add_child(box)
 
 	_label(box, "DARK ARPG", 56)
-	_label(box, "Aşama 6 test sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
-	_class_button = _button(box, "", _cycle_class)
+	_label(box, "Aşama 6 sürümü %s" % ProjectSettings.get_setting("application/config/version"), 22)
+	var hero := HBoxContainer.new()
+	hero.add_theme_constant_override("separation", 8)
+	box.add_child(hero)
+	_class_button = _button(hero, "", _cycle_class)
+	_class_button.custom_minimum_size.x = 226.0
+	_button(hero, "Karakter", _open_character).custom_minimum_size.x = 226.0
 	_button(box, "Savaşa gir", _play.bind(false))
 	_button(box, "Antrenman mankeni", _play.bind(true))
 	_button(box, "Grafik testini başlat", _start)
@@ -52,7 +60,9 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if is_instance_valid(_editor):
+		if is_instance_valid(_panel):
+			_panel.close()
+		elif is_instance_valid(_editor):
 			_editor.close()
 		else:
 			get_tree().quit()
@@ -63,6 +73,17 @@ func _edit_controls() -> void:
 	_editor = ControlEditor.new()
 	_editor.closed.connect(func() -> void: _menu.visible = true)
 	add_child(_editor)
+
+
+func _open_character() -> void:
+	_menu.visible = false
+	_panel = CharacterPanel.new()
+	_panel.class_id = Settings.values["class"]
+	_panel.character = Progression.load_character(_panel.class_id)
+	_panel.closed.connect(func() -> void:
+		_panel.queue_free()
+		_menu.visible = true)
+	add_child(_panel)
 
 
 func _label(parent: Node, text: String, size: int) -> void:

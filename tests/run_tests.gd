@@ -8,6 +8,8 @@ const SettingsScript := preload("res://scripts/core/settings.gd")
 const Player := preload("res://scripts/game/player.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const Layout := preload("res://scripts/core/control_layout.gd")
+const Progression := preload("res://scripts/combat/progression.gd")
+const Passives := preload("res://scripts/combat/passives.gd")
 const Rules := preload("res://scripts/combat/combat_rules.gd")
 const Fighter := preload("res://scripts/combat/fighter.gd")
 const Skills := preload("res://scripts/combat/skills.gd")
@@ -36,6 +38,7 @@ func _initialize() -> void:
 	_test_skills()
 	_test_classes()
 	_test_controls()
+	_test_progression()
 	_test_enemy_rules()
 	_test_brain()
 	_test_paths()
@@ -265,6 +268,58 @@ func _test_controls() -> void:
 	check(clean["slots"].keys() == ["mage"] and clean["slots"]["mage"] == [2, 0, 1], "bozuk yuva sirasi ayiklanir")
 	check(Layout.ordered(["a", "b", "c"], [2, 0, 1]) == ["c", "a", "b"], "yetenek sirasi")
 	check(TouchControls.aim_value(Vector2(10, 0)) == Vector2.ZERO and TouchControls.aim_value(Vector2(0, -90)) == Vector2.UP, "surukleme nisani")
+
+
+func _test_progression() -> void:
+	var hero: Dictionary = Progression.new_character("warrior")
+	var stats: Dictionary = Progression.compute(hero, "warrior")
+	check(is_equal_approx(Progression.damage_factor(stats, "light1"), 1.0) and stats["health"] == 0.0, "yeni karakter degismez")
+	check(Progression.add_xp(hero, 39) == 0 and Progression.add_xp(hero, 1) == 1 and hero["level"] == 2 and hero["xp"] == 0, "seviye atlama")
+	check(Progression.add_xp(hero, 70 + 100) == 2 and hero["level"] == 4, "bir seferde iki seviye")
+	var left: Dictionary = Progression.points(hero)
+	check(left["attribute"] == 9 and left["skill"] == 3 and left["passive"] == 3, "seviye puanlari")
+	for i in 20:
+		Progression.spend_attribute(hero, "str")
+	check(hero["str"] == 9 and not Progression.spend_attribute(hero, "dex"), "nitelik puani biter")
+	check(Progression.raise_skill(hero, "ember") and not Progression.raise_skill(hero, "meteor"), "yalniz kendi yetenegi")
+	check(not Progression.take_passive(hero, "warrior", "str5") and not Progression.take_passive(hero, "warrior", "str0"), "baglantisiz veya kok alinmaz")
+	check(Progression.take_passive(hero, "warrior", "str2") and Progression.take_passive(hero, "warrior", "str4")
+		and Progression.take_passive(hero, "warrior", "str5"), "kol boyunca alinir")
+	check(not Progression.take_passive(hero, "warrior", "str1"), "pasif puani biter")
+	stats = Progression.compute(hero, "warrior")
+	check(stats["health"] == 36.0 + 40.0 and stats["life_kill"] == 6.0, "can ve oldurme bonusu")
+	# Ana nitelik %18, Ağır El %8, Yıkılmaz %10.
+	check(is_equal_approx(Progression.damage_factor(stats, "light1"), 1.36), "hasar carpani")
+	check(is_equal_approx(Progression.damage_factor(stats, "ember"), 1.51), "yetenek seviyesi hasari")
+	check(is_equal_approx(Progression.cooldown_scale(stats, "ember"), 0.95), "yetenek seviyesi beklemesi")
+	var copy: Dictionary = Progression.sanitize(JSON.parse_string(JSON.stringify(hero)), "warrior")
+	check(copy == hero, "kayit okununca ayni karakter")
+	var cheat: Dictionary = Progression.sanitize({"level": 2, "str": 50, "skills": {"ember": 5},
+		"passives": ["str5", "yok"]}, "warrior")
+	check(cheat["level"] == 2 and cheat["str"] == 0 and cheat["skills"]["ember"] == 1 and cheat["passives"].is_empty(), "gecersiz dagitim sifirlanir")
+	check(Progression.sanitize("bozuk", "mage")["level"] == 1, "bozuk kayit")
+	Progression.reset(hero)
+	check(hero["level"] == 4 and Progression.points(hero)["attribute"] == 9 and hero["passives"].is_empty(), "puan sifirlama")
+	for id: String in Passives.DATA:
+		check(Passives.DATA[id]["links"].all(func(other: String) -> bool: return Passives.DATA.has(other)), "dugum baglantisi: " + id)
+	for class_id: String in Classes.ORDER:
+		var full: Dictionary = Progression.new_character(class_id)
+		full["level"] = Progression.MAX_LEVEL
+		var grew := true
+		while grew:
+			grew = false
+			for id: String in Passives.DATA:
+				grew = Progression.take_passive(full, class_id, id) or grew
+		check(full["passives"].size() == Passives.DATA.size() - 1, "butun agac ulasilabilir: " + class_id)
+	var fighter := Fighter.new(100.0)
+	fighter.cooldown_scales["ember"] = 0.5
+	fighter.request_skill("ember")
+	check(is_equal_approx(fighter.cooldown_left("ember"), 3.0), "kisalan bekleme")
+	fighter = Fighter.new(100.0)
+	fighter.dodge_cost = 10.0
+	fighter.request_dodge()
+	check(fighter.stamina == 90.0, "ucuz yuvarlanma")
+	check(Rules.damage(10.0, 0.3, 0.5, false, 0.35, 2.0)["amount"] == 20.0, "ek kritik sansi ve hasari")
 
 
 func _test_enemy_rules() -> void:

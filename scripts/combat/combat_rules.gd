@@ -150,11 +150,12 @@ const DAMAGE_SPREAD := 0.1
 
 
 ## roll ve spread 0..1 arası rastgele sayılardır; testte sabit verilir.
-static func damage(base: float, roll: float, spread: float, force_crit: bool) -> Dictionary:
-	var crit := force_crit or roll < CRIT_CHANCE
+static func damage(base: float, roll: float, spread: float, force_crit: bool,
+		chance: float = CRIT_CHANCE, multiplier: float = CRIT_MULTIPLIER) -> Dictionary:
+	var crit := force_crit or roll < chance
 	var amount := base * (1.0 + (spread * 2.0 - 1.0) * DAMAGE_SPREAD)
 	if crit:
-		amount *= CRIT_MULTIPLIER
+		amount *= multiplier
 	return {"amount": roundf(amount), "crit": crit}
 
 

@@ -1,12 +1,18 @@
 extends Control
 ## Can ve dayanıklılık çubukları, düşman can çubukları, dalga bilgisi ve ekran dışı okları.
 
+const Progression := preload("res://scripts/combat/progression.gd")
 const WIDTH := 420.0
+const LEVEL_NOTE := 3.5
 
 var fighter: RefCounted
+## Seviye ve deneyim buradan okunur.
+var player: CharacterBody3D
 var targets: Array[CharacterBody3D] = []
 var encounter: Node
 var camera: Camera3D
+
+var _note_left := 0.0
 
 
 func _ready() -> void:
@@ -14,7 +20,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _process(_delta: float) -> void:
+## Seviye atlandı yazısını gösterir.
+func celebrate() -> void:
+	_note_left = LEVEL_NOTE
+
+
+func _process(delta: float) -> void:
+	_note_left = maxf(_note_left - delta, 0.0)
 	queue_redraw()
 
 
@@ -27,8 +39,14 @@ func _draw() -> void:
 	_draw_enemies(screen)
 	_bar(Vector2(left, 20.0), WIDTH, 22.0, fighter.health / fighter.max_health, Color(0.72, 0.1, 0.1))
 	_bar(Vector2(left, 48.0), WIDTH, 12.0, fighter.stamina / fighter.max_stamina, Color(0.35, 0.65, 0.3))
+	var level: int = player.character["level"]
+	var share := 1.0 if level >= Progression.MAX_LEVEL else float(player.character["xp"]) / Progression.need(level)
+	_bar(Vector2(left, 66.0), WIDTH, 6.0, share, Color(0.9, 0.72, 0.25))
+	_text(Vector2(left - 92.0, 42.0), 84.0, "Sv %d" % level, 26, Color(0.95, 0.8, 0.45))
+	if _note_left > 0.0:
+		_text(Vector2(0, screen.y * 0.3), screen.x, "SEVİYE %d!  Karakter'den puan dağıt" % level, 34, Color(1.0, 0.85, 0.35))
 	if encounter:
-		_text(Vector2(left, 88.0), WIDTH, "Dalga %d / %d   Kalan: %d" % [
+		_text(Vector2(left, 100.0), WIDTH, "Dalga %d / %d   Kalan: %d" % [
 			encounter.wave + 1, encounter.WAVES.size(), encounter.alive_count(),
 		], 24, Color(0.9, 0.82, 0.65))
 	if fighter.state == &"dead":
@@ -37,7 +55,7 @@ func _draw() -> void:
 		if encounter and encounter.message != "":
 			_text(Vector2(0, screen.y * 0.21), screen.x, encounter.message, 56, Color(0.95, 0.8, 0.45))
 		if fighter.counter_left > 0.0:
-			_text(Vector2(left, 122.0), WIDTH, "Saldır: karşı saldırı!", 30, Color(1.0, 0.85, 0.3))
+			_text(Vector2(left, 132.0), WIDTH, "Saldır: karşı saldırı!", 30, Color(1.0, 0.85, 0.3))
 
 
 func _text(at: Vector2, width: float, text: String, size_px: int, color: Color) -> void:

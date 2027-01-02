@@ -7,6 +7,8 @@ const DeviceInfo := preload("res://scripts/core/device_info.gd")
 const Kit := preload("res://scripts/world/dungeon_kit.gd")
 const Player := preload("res://scripts/game/player.gd")
 const Classes := preload("res://scripts/combat/classes.gd")
+const Progression := preload("res://scripts/combat/progression.gd")
+const CharacterPanel := preload("res://scripts/ui/character_panel.gd")
 const FollowCamera := preload("res://scripts/game/follow_camera.gd")
 const TouchControls := preload("res://scripts/game/touch_controls.gd")
 const Dummy := preload("res://scripts/game/dummy.gd")
@@ -50,6 +52,11 @@ var _memory_start := ""
 var _interrupted_msec := -100000
 var _breakdown: Node
 var _breakdown_lines := ""
+var _hud: Hud
+var _panel: CharacterPanel
+var _character_button: Button
+## Henüz diske yazılmamış deneyim var.
+var _unsaved := false
 
 
 func _ready() -> void:
@@ -67,6 +74,7 @@ func _ready() -> void:
 		if argument.begins_with("--class="):
 			player.class_id = argument.trim_prefix("--class=")
 	player.skill_order = (Settings.values["slots"] as Dictionary).get(player.class_id, [0, 1, 2])
+	player.character = Progression.load_character(player.class_id)
 	add_child(player)
 	camera = FollowCamera.new()
 	camera.fov = 40.0
@@ -103,6 +111,7 @@ func _build_combat() -> void:
 		encounter.fx = director.fx
 		targets = []
 	director.targets = targets
+	director.killed.connect(_on_killed)
 	player.targets = targets
 	add_child(director)
 	if encounter:
@@ -124,6 +133,8 @@ func _build_ui() -> void:
 	touch.skills = player.skills()
 	layer.add_child(touch)
 	var hud := Hud.new()
+	_hud = hud
+	hud.player = player
 	hud.fighter = player.fighter
 	hud.targets = player.targets
 	hud.encounter = encounter
@@ -152,6 +163,10 @@ func _build_ui() -> void:
 	_button(row, "Menü", _to_menu)
 	var copy := _button(row, "Raporu kopyala", Callable())
 	copy.pressed.connect(_copy_report.bind(copy))
+	var second := HBoxContainer.new()
+	column.add_child(second)
+	_character_button = _button(second, "", _open_character)
+	_refresh_character_button()
 	# Sağ üstte: ortadaki can çubuklarıyla çakışmaz.
 	var measure := _button(layer, "GPU ölç", _start_breakdown)
 	measure.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
@@ -167,6 +182,66 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 		button.pressed.connect(action)
 	parent.add_child(button)
 	return button
+
+
+## Yalnız dalgalardaki düşmanlar deneyim verir; antrenman mankeni vermez.
+func _on_killed(victim: CharacterBody3D) -> void:
+	if encounter == null:
+		return
+	var fighter := player.fighter
+	if fighter.state != &"dead":
+		fighter.health = minf(fighter.health + player.stats["life_kill"], fighter.max_health)
+	var gained := Progression.add_xp(player.character, Progression.XP.get(victim.kind, 10))
+	_unsaved = true
+	if gained > 0:
+		_hud.celebrate()
+		_refresh_character_button()
+		_save_character()
+
+
+func _save_character() -> void:
+	var error := Progression.save_character(player.class_id, player.character)
+	if error != OK:
+		push_warning("Karakter kaydedilemedi: %s" % error_string(error))
+	_unsaved = false
+
+
+func _refresh_character_button() -> void:
+	var free := Progression.unspent(player.character)
+	_character_button.text = "Karakter (%d)" % free if free > 0 else "Karakter"
+
+
+## Savaş durur; puanlar dağıtılır.
+func _open_character() -> void:
+	if _panel or _breakdown:
+		return
+	_set_frozen(true)
+	player.fighter.set_block(false)
+	touch.release_all()
+	touch.set_process_input(false)
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	_panel = CharacterPanel.new()
+	_panel.class_id = player.class_id
+	_panel.character = player.character
+	_panel.closed.connect(_close_character)
+	layer.add_child(_panel)
+
+
+func _close_character() -> void:
+	_panel.get_parent().queue_free()
+	_panel = null
+	player.apply_character()
+	_refresh_character_button()
+	touch.set_process_input(true)
+	_set_frozen(false)
+	_last_tick = 0
+
+
+func _exit_tree() -> void:
+	if _unsaved:
+		_save_character()
 
 
 func _keyboard() -> Vector2:
@@ -202,7 +277,7 @@ func _ground_point(at: Vector2) -> Vector3:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Dokunmadan türetilen sahte fare olayları saldırı sayılmaz.
-	if event.device == InputEvent.DEVICE_ID_EMULATION:
+	if event.device == InputEvent.DEVICE_ID_EMULATION or _panel:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
@@ -228,6 +303,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if _panel:
+		_last_tick = 0
+		return
+	# Dalga temizlenince deneyim diske yazılır.
+	if _unsaved and encounter and encounter.alive_count() == 0:
+		_save_character()
 	_time += delta
 	var now := Time.get_ticks_usec()
 	var frame := (now - _last_tick) / 1000000.0 if _last_tick > 0 else 0.0
@@ -326,7 +407,13 @@ func _notification(what: int) -> void:
 			NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_interrupted_msec = Time.get_ticks_msec()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_to_menu()
+		if _panel:
+			_panel.close()
+		else:
+			_to_menu()
+	# Uygulama arka plana alınırken kazanılan deneyim kaybolmasın.
+	if _unsaved and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_save_character()
 	if what == NOTIFICATION_APPLICATION_RESUMED:
 		_last_tick = 0
 
@@ -336,7 +423,7 @@ func _report() -> String:
 	return "\n".join([
 		"Dark ARPG savaş raporu, sürüm %s" % ProjectSettings.get_setting("application/config/version"),
 		"Cihaz: %s | %s %s" % [OS.get_model_name(), OS.get_name(), OS.get_version()],
-		"Sınıf: %s" % Classes.DATA[player.class_id]["name"],
+		"Sınıf: %s | seviye %d" % [Classes.DATA[player.class_id]["name"], player.character["level"]],
 		"Çözünürlük: %dx%d | 3D ölçek: %.2f" % [size.x, size.y, _profile["render_scale"]],
 		"Profil: %s | kare sınırı: %d" % [_profile["label"], Settings.values["fps_limit"]],
 		"Süre: %.0f sn" % _monitor.elapsed,

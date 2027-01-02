@@ -6,6 +6,7 @@ const Fighter := preload("res://scripts/combat/fighter.gd")
 const Animator := preload("res://scripts/combat/combat_animator.gd")
 const Skills := preload("res://scripts/combat/skills.gd")
 const Classes := preload("res://scripts/combat/classes.gd")
+const Progression := preload("res://scripts/combat/progression.gd")
 const Weapon := preload("res://scripts/game/weapon.gd")
 const Trail := preload("res://scripts/game/sword_trail.gd")
 const Kit := preload("res://scripts/world/dungeon_kit.gd")
@@ -59,6 +60,9 @@ var camera_yaw := 0.0
 var gait_name := ""
 
 var fighter := Fighter.new(100.0)
+## Karakter kaydı (boşsa yeni karakter) ve ondan hesaplanan değerler.
+var character := {}
+var stats := {}
 var targets: Array[CharacterBody3D] = []
 var spawn := Vector3.ZERO
 var struck_swing := -1
@@ -105,8 +109,11 @@ static func gait(speed: float) -> String:
 func _ready() -> void:
 	fighter.hurt_time = Rules.PLAYER_HURT_TIME
 	var kit: Dictionary = Classes.DATA[class_id]
-	fighter.max_health = kit["health"]
-	fighter.health = kit["health"]
+	if character.is_empty():
+		character = Progression.new_character(class_id)
+	apply_character()
+	fighter.health = fighter.max_health
+	fighter.stamina = fighter.max_stamina
 	fighter.light_move = kit["light"]
 	fighter.heavy_move = kit["heavy"]
 	fighter.counter_move = kit["counter"]
@@ -159,6 +166,27 @@ func _ready() -> void:
 		_legs.jog_clip = clip_for("Jog_Fwd")
 		(skeletons[0] as Skeleton3D).add_child(_legs)
 	add_child(_marker)
+
+
+## Karakterin puanlarını savaş değerlerine uygular. Artan can ve dayanıklılık eklenir.
+func apply_character() -> void:
+	stats = Progression.compute(character, class_id)
+	var health: float = Classes.DATA[class_id]["health"] + stats["health"]
+	var stamina: float = 100.0 + stats["stamina"]
+	if fighter.state != &"dead":
+		fighter.health = clampf(fighter.health + health - fighter.max_health, 1.0, health)
+		fighter.stamina = clampf(fighter.stamina + stamina - fighter.max_stamina, 0.0, stamina)
+	fighter.max_health = health
+	fighter.max_stamina = stamina
+	fighter.block_cost = Rules.BLOCK_COST * (1.0 - stats["block"])
+	fighter.dodge_cost = Rules.DODGE_COST * (1.0 - stats["dodge"])
+	fighter.regen_scale = 1.0 + stats["regen"]
+	for id: String in Classes.DATA[class_id]["skills"]:
+		fighter.cooldown_scales[id] = Progression.cooldown_scale(stats, id)
+
+
+func damage_factor(move: String) -> float:
+	return Progression.damage_factor(stats, move)
 
 
 ## Bacak karışımının o anki ağırlığı.

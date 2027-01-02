@@ -34,6 +34,11 @@ var shock_left := 0.0
 var burn_damage := 0.0
 ## Yetenek -> kalan bekleme (sn).
 var cooldowns := {}
+## Karakter gelişiminden gelen ayarlar.
+var cooldown_scales := {}
+var block_cost := Rules.BLOCK_COST
+var dodge_cost := Rules.DODGE_COST
+var regen_scale := 1.0
 
 var _burn_clock := 0.0
 var _queued := ""
@@ -133,7 +138,11 @@ func request_skill(id: String) -> void:
 		_queued = id
 		return
 	if start_move(id):
-		cooldowns[id] = Skills.DATA[id]["cooldown"]
+		cooldowns[id] = cooldown_total(id)
+
+
+func cooldown_total(id: String) -> float:
+	return Skills.DATA[id]["cooldown"] * float(cooldown_scales.get(id, 1.0))
 
 
 func _run(queued: String) -> void:
@@ -185,7 +194,7 @@ func request_dodge() -> void:
 	if state == &"attack" and time < _move()["hit_end"]:
 		_queued = "dodge"
 		return
-	if _spend(Rules.DODGE_COST):
+	if _spend(dodge_cost):
 		_queued = ""
 		_enter(&"dodge")
 
@@ -236,7 +245,7 @@ func receive(amount: float, from_front: bool, interrupts: bool = true, blockable
 		if time <= Rules.PARRY_WINDOW:
 			counter_left = Rules.COUNTER_TIME
 			return "parried"
-		if _spend(Rules.BLOCK_COST):
+		if _spend(block_cost):
 			health = maxf(health - roundf(amount * Rules.BLOCK_CHIP), 0.0)
 			if health > 0.0:
 				return "blocked"
@@ -285,7 +294,7 @@ func update(delta: float) -> void:
 		_since_block += delta
 	if _rest >= Rules.STAMINA_DELAY:
 		var rate := Rules.STAMINA_REGEN_BLOCKING if state == &"block" else Rules.STAMINA_REGEN
-		stamina = minf(stamina + rate * delta, max_stamina)
+		stamina = minf(stamina + rate * regen_scale * delta, max_stamina)
 
 	match state:
 		&"attack":

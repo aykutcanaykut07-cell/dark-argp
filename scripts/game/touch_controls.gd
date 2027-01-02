@@ -263,7 +263,7 @@ func _draw_skill(index: int, at: Vector2, radius: float, down: bool) -> void:
 	if left > 0.0:
 		# Kalan bekleme: karartılmış dilim ve saniye.
 		var points := PackedVector2Array([at])
-		var share := clampf(left / float(data["cooldown"]), 0.0, 1.0)
+		var share := clampf(left / float(fighter.cooldown_total(skills[index])), 0.0, 1.0)
 		for i in 33:
 			points.append(at + Vector2.UP.rotated(-TAU * share * i / 32.0) * radius)
 		draw_colored_polygon(points, Color(0, 0, 0, 0.65))

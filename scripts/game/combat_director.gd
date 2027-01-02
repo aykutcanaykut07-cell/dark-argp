@@ -12,6 +12,9 @@ const Types := preload("res://scripts/enemy/enemy_types.gd")
 ## Hasar yazısının türe göre rengi.
 const ELEMENT_COLORS := {"fire": Color(1.0, 0.55, 0.15), "ice": Color(0.55, 0.85, 1.0), "lightning": Color(0.8, 0.7, 1.0)}
 
+## Bir düşman öldüğünde (yanarak ölenler dahil).
+signal killed(victim: CharacterBody3D)
+
 var player: CharacterBody3D
 ## Antrenman hedefi veya dalga düşmanları.
 var targets: Array[CharacterBody3D] = []
@@ -216,6 +219,7 @@ func _show_burns() -> void:
 		fx.popup(target.global_position + Vector3(0, 1.5, 0), "%d" % int(burned), ELEMENT_COLORS["fire"], 40)
 		if target.fighter.state == &"dead":
 			kills += 1
+			killed.emit(target)
 
 
 ## Oyuncunun bir savuruşu yayındaki herkese bir kez vurur.
@@ -295,7 +299,14 @@ func _apply(victim: CharacterBody3D, base: float, from: Vector3, move: String, b
 	var element: String = Rules.MOVES[move].get("element", "")
 	if element != "":
 		base *= victim.element_factor(element)
-	var roll := Rules.damage(base, _rng.randf() if by_player else 1.0, _rng.randf(), Rules.MOVES[move].get("crit", false))
+	var chance := Rules.CRIT_CHANCE
+	var multiplier := Rules.CRIT_MULTIPLIER
+	if by_player:
+		base *= player.damage_factor(move)
+		chance += player.stats["crit"]
+		multiplier += player.stats["crit_mult"]
+	var roll := Rules.damage(base, _rng.randf() if by_player else 1.0, _rng.randf(), Rules.MOVES[move].get("crit", false),
+		chance, multiplier)
 	var to := victim.global_position
 	var front := Rules.in_arc(to, victim.facing(), from, 99.0, 160.0, 0.4)
 	var result: String = victim.fighter.receive(roll["amount"], front, interrupts, blockable)
@@ -333,4 +344,6 @@ func _apply(victim: CharacterBody3D, base: float, from: Vector3, move: String, b
 					victim.provoke()
 				if result == "hit":
 					victim.fighter.apply_status(Rules.MOVES[move].get("status", ""))
+				else:
+					killed.emit(victim)
 	return result

@@ -5,6 +5,7 @@ extends Node
 const Classes := preload("res://scripts/combat/classes.gd")
 const ControlEditor := preload("res://scripts/ui/control_editor.gd")
 const SaveStore := preload("res://scripts/core/save_store.gd")
+const Progression := preload("res://scripts/combat/progression.gd")
 
 var game: Node3D
 var _failures := 0
@@ -587,6 +588,7 @@ func _run_battle() -> void:
 	_check(encounter.current()[0].position == spot, "olcumde savas duruyor")
 	_check(await _wait_until(func() -> bool: return not game._breakdown_lines.is_empty(), 2400), "olcum bitiyor")
 	_check(Engine.max_fps == limit and game._report().contains("Ekran kartı dökümü"), "olcum sonucu raporda")
+	await _run_progression()
 	print(director.summary())
 	print(game._report())
 	if _failures == 0:
@@ -594,6 +596,91 @@ func _run_battle() -> void:
 		get_tree().quit(0)
 	else:
 		get_tree().quit(1)
+
+
+## Tek vuruşluk canı kalan düşman oyuncunun önüne konup öldürülür.
+func _slay(enemy: CharacterBody3D) -> void:
+	_park([enemy])
+	_place_player(Vector3(0, 0, 2.0))
+	enemy.passive = true
+	enemy.fighter.health = 1.0
+	enemy.position = game.player.position + Vector3(0, 0, -1.4)
+	await _wait(10)
+	_tap("light")
+	await _wait(60)
+
+
+## Karakter ekranının üç sayfası, örnek bir 8. seviye karakterle (diske yazılmaz).
+func _take_panel_shots() -> void:
+	var player: CharacterBody3D = game.player
+	var sample: Dictionary = Progression.new_character(player.class_id)
+	sample.merge({"level": 8, "xp": 120, "str": 9, "dex": 3, "int": 2, "passives": ["str2", "str4", "dex0"]}, true)
+	sample["skills"]["ember"] = 3
+	player.character = sample
+	game._open_character()
+	var pages := ["karakter-nitelik.png", "karakter-yetenek.png", "karakter-agac.png"]
+	for i in pages.size():
+		game._panel.show_page(i)
+		await _wait(8)
+		if i == 2:
+			game._panel.tree.selected = "str5"
+			game._panel.tree.picked.emit("str5")
+			await _wait(3)
+		await _save(pages[i])
+	game._panel.close()
+	await _wait(3)
+
+
+## Öldürme deneyim verir, seviye atlatır; karakter ekranında puan dağıtılır ve diske yazılır.
+func _run_progression() -> void:
+	var player: CharacterBody3D = game.player
+	var id: String = player.class_id
+	var kept: Dictionary = Progression.load_character(id)
+	player.character = Progression.new_character(id)
+	player.apply_character()
+	game.encounter.start_wave(0, false)
+	var husks: Array = game.encounter.current().filter(func(enemy: CharacterBody3D) -> bool: return enemy.kind == "husk")
+	await _slay(husks[0])
+	_check(player.character["xp"] == Progression.XP["husk"], "oldurme deneyim veriyor")
+	player.character["xp"] = Progression.need(1) - 1
+	await _slay(husks[1])
+	_check(player.character["level"] == 2 and game._hud._note_left > 0.0, "seviye atlaniyor")
+	_check(Progression.load_character(id)["level"] == 2, "seviye diske yaziliyor")
+	_check(game._character_button.text == "Karakter (5)", "dugmede bos puan")
+	var spot: Vector3 = player.position
+	game._open_character()
+	await _wait(5)
+	var panel: Control = game._panel
+	_check(player.process_mode == Node.PROCESS_MODE_DISABLED, "karakter ekraninda savas duruyor")
+	_touch(0, _stick_start(), true)
+	_drag(0, _stick_start() + Vector2(0, -100))
+	await _wait(20)
+	_touch(0, _stick_start(), false)
+	_check(player.position == spot, "ekran acikken joystick calismiyor")
+	panel.spend("str", 5)
+	panel.raise("ember")
+	panel.show_page(2)
+	await _wait(5)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = panel.tree.global_position + panel.tree.spot("str2")
+	get_viewport().push_input(click, true)
+	await _wait(3)
+	_check(panel.tree.selected == "str2", "agactan dugum seciliyor")
+	click.pressed = false
+	get_viewport().push_input(click, true)
+	panel.take()
+	panel.close()
+	await _wait(5)
+	_check(game._panel == null and player.process_mode == Node.PROCESS_MODE_INHERIT, "ekran kapaninca savas suruyor")
+	_check(player.fighter.max_health == 112.0 and is_equal_approx(player.damage_factor("light1"), 1.14), "puanlar savasa yansiyor")
+	var stored: Dictionary = Progression.load_character(id)
+	_check(stored["str"] == 3 and stored["skills"]["ember"] == 2 and stored["passives"] == ["str2"], "dagitim diske yaziliyor")
+	print("Gelisim: seviye %d, can %d, hafif vurus x%.2f" % [stored["level"], player.fighter.max_health, player.damage_factor("light1")])
+	Progression.save_character(id, kept)
+	player.character = kept
+	player.apply_character()
 
 
 ## Üçüncü dalgada, iki sürüklenen üzerinde.
@@ -738,6 +825,7 @@ func _take_battle_shots() -> void:
 		await _wait(90)
 		if shot[0] == "skill1":
 			await _save("yetenek-yanma.png")
+	await _take_panel_shots()
 	get_tree().quit()
 
 
