@@ -10,7 +10,7 @@ Aşama 7 onaysız başlamaz.
 ## Depo ve sürüm
 - github.com/aykutcanaykut07-cell/dark-argp (adı "argp", herkese açık)
 - Güncel yayın: v0.2.43 (APK + Windows ZIP + ekran görüntüleri)
-- A16'da ölçülen son sürüm: v0.2.31 (Orta, dalga savaşı: 30,0 FPS, en yavaş %1 25,8, GPU 28,5 ms)
+- A16'da ölçülen son sürüm: v0.2.43 (Orta, Avcı, 68 sn: 29,8 FPS, en yavaş %1 22,0, GPU 30,6 ms)
 
 ## Sıradaki işlem
 1. Kullanıcının v0.2.43 denemesi: yeni kontroller, üç sınıf ve GPU ölçümü

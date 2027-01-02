@@ -344,3 +344,19 @@ Telefonda **denenmedi**.
 | Telefon ve Windows | TEST EDİLMEDİ |
 
 İlk derleme (v0.2.41) tip hatasıyla başarısız oldu, düzeltildi.
+
+## Galaxy A16, v0.2.43 (2.1.2027, kullanıcının raporu)
+Sınıf Avcı, Orta, 30 FPS sınırı, 68 sn, 3 dalga bitti (12 öldürme, 5 darbe, 12 yetenek; blok ve kaçınma kullanılmadı).
+
+| Ölçüm | Değer | v0.2.31 (124 sn, sınıflar yokken) |
+|---|---|---|
+| Ortalama FPS | 29,8 | 30,0 |
+| En yavaş %1 | 22,0 | 25,8 |
+| GPU ortalama | 30,6 ms (en yüksek 46,1) | 28,5 ms |
+| >40 ms kare | 35 / 2020 (en uzun 47 ms) | |
+| Bellek | 942 → 960 MB | |
+
+Ekran kartı dökümü (ms): taban 30,0 | ay gölgesi kapalı 26,1 | parlama kapalı 26,9 | meşaleler kapalı 21,9 | karakter ışıkları kapalı 26,9 | karakterler gizli 25,9 | korlar kapalı 30,0 | 3D ölçek 0,65 25,5
+
+Sınıf ve süre farklı olduğu için düşüşün nedeni bu iki rapordan ayrılamaz. Kalite değiştirilmedi.
+Kontrol hissi ve ısınma hakkında henüz yorum yok.
